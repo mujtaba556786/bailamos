@@ -58,13 +58,31 @@ export default async function PrivacyPolicy() {
           <p>Your data will not be shared with third parties, except:</p>
           <ul className="list-inside list-disc space-y-2">
             <li>To hosting providers (Cloudflare) for website operation</li>
+            <li>To Telegram, to notify staff of online reservation requests (see section 5)</li>
+            <li>To IONOS for sending email</li>
             <li>To Google Analytics (with anonymization)</li>
             <li>If legally required</li>
           </ul>
         </section>
 
         <section className="space-y-4 text-gray-700">
-          <h2 className="text-xl font-semibold">5. Storage Duration</h2>
+          <h2 className="text-xl font-semibold">5. Online Reservation Requests</h2>
+          <p>
+            If you request a reservation online, we store your name, phone number, email address, date, time and number of
+            guests. Our staff receive a notification in the messenger Telegram with name, phone number, date, time, number of
+            guests and reservation number. We process the request in our admin area and confirm or decline it. A reservation is
+            binding once we have confirmed it. You receive an email; the personal link in it lets you view or cancel your request.
+          </p>
+          <p>
+            <strong>Legal basis:</strong> Art. 6(1)(b) GDPR (steps prior to a contract, or performance of the contract).<br />
+            <strong>Recipients:</strong> Telegram for staff notifications; IONOS for sending email; Cloudflare for hosting.
+            Telegram may process data outside the EU.<br />
+            <strong>Storage period:</strong> [storage period to be set by the owner]
+          </p>
+        </section>
+
+        <section className="space-y-4 text-gray-700">
+          <h2 className="text-xl font-semibold">6. Storage Duration</h2>
           <p>
             Reservation data: 6 months after the reservation date<br />
             Contact inquiries: 6 months<br />
@@ -73,7 +91,7 @@ export default async function PrivacyPolicy() {
         </section>
 
         <section className="space-y-4 text-gray-700">
-          <h2 className="text-xl font-semibold">6. Your Rights</h2>
+          <h2 className="text-xl font-semibold">7. Your Rights</h2>
           <p>You have the right to:</p>
           <ul className="list-inside list-disc space-y-2">
             <li><strong>Access:</strong> Know what data we store about you</li>
@@ -89,7 +107,7 @@ export default async function PrivacyPolicy() {
         </section>
 
         <section className="space-y-4 text-gray-700">
-          <h2 className="text-xl font-semibold">7. Complaint</h2>
+          <h2 className="text-xl font-semibold">8. Complaint</h2>
           <p>
             You have the right to lodge a complaint with the competent data protection authority:
             <br />
@@ -102,7 +120,7 @@ export default async function PrivacyPolicy() {
         </section>
 
         <section className="space-y-4 text-gray-700">
-          <h2 className="text-xl font-semibold">8. SSL Encryption</h2>
+          <h2 className="text-xl font-semibold">9. SSL Encryption</h2>
           <p>
             This website uses SSL encryption (https://). Your data is transmitted encrypted.
           </p>

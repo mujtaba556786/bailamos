@@ -12,3 +12,11 @@ for (const file of pages) {
     assert.doesNotMatch(source, /TMG/);
   });
 }
+
+for (const file of ["app/datenschutz/page.tsx", "app/en/datenschutz/page.tsx"]) {
+  test(`${file} discloses the Telegram staff notification for online requests`, () => {
+    const source = readFileSync(file, "utf8");
+    assert.match(source, /Telegram/);
+    assert.match(source, /Art\. 6 Abs\. 1 lit\. b DSGVO|Art\. 6\(1\)\(b\) GDPR/);
+  });
+}

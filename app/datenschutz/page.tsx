@@ -62,13 +62,33 @@ export default async function Datenschutz() {
           </p>
           <ul className="list-inside list-disc space-y-2">
             <li>An Hosting-Provider (Cloudflare) für Website-Betrieb</li>
+            <li>An Telegram, für die Benachrichtigung der Mitarbeitenden über Online-Reservierungsanfragen (siehe Abschnitt 5)</li>
+            <li>An IONOS für den E-Mail-Versand</li>
             <li>An Google Analytics (mit Anonymisierung)</li>
             <li>Wenn gesetzlich verpflichtet</li>
           </ul>
         </section>
 
         <section className="space-y-4 text-gray-700">
-          <h2 className="text-xl font-semibold">5. Speicherdauer</h2>
+          <h2 className="text-xl font-semibold">5. Online-Reservierungsanfragen</h2>
+          <p>
+            Wenn Sie online eine Reservierung anfragen, speichern wir Ihren Namen, Ihre Telefonnummer, Ihre E-Mail-Adresse,
+            Datum, Uhrzeit und Personenzahl. Unsere Mitarbeitenden erhalten eine Benachrichtigung im Messenger Telegram mit
+            Name, Telefonnummer, Datum, Uhrzeit, Personenzahl und Reservierungsnummer. Wir bearbeiten die Anfrage in unserem
+            Verwaltungsbereich und bestätigen oder lehnen sie ab. Eine Reservierung ist verbindlich, sobald wir sie bestätigt
+            haben. Sie erhalten dazu eine E-Mail; über den darin enthaltenen persönlichen Link können Sie Ihre Anfrage einsehen
+            oder stornieren.
+          </p>
+          <p>
+            <strong>Rechtsgrundlage:</strong> Art. 6 Abs. 1 lit. b DSGVO (Durchführung vorvertraglicher Maßnahmen bzw. des Vertrags).<br />
+            <strong>Empfänger:</strong> Telegram für die Mitarbeiter-Benachrichtigung; E-Mail-Versand über IONOS; Hosting über Cloudflare.
+            Bei Telegram kann eine Verarbeitung außerhalb der EU stattfinden.<br />
+            <strong>Speicherdauer:</strong> [Speicherdauer bitte vom Inhaber festlegen]
+          </p>
+        </section>
+
+        <section className="space-y-4 text-gray-700">
+          <h2 className="text-xl font-semibold">6. Speicherdauer</h2>
           <p>
             Reservierungsdaten: 6 Monate nach dem Reservierungsdatum<br />
             Kontaktanfragen: 6 Monate<br />
@@ -77,7 +97,7 @@ export default async function Datenschutz() {
         </section>
 
         <section className="space-y-4 text-gray-700">
-          <h2 className="text-xl font-semibold">6. Ihre Rechte</h2>
+          <h2 className="text-xl font-semibold">7. Ihre Rechte</h2>
           <p>Sie haben das Recht auf:</p>
           <ul className="list-inside list-disc space-y-2">
             <li><strong>Auskunft:</strong> Welche Daten wir über Sie gespeichert haben</li>
@@ -93,7 +113,7 @@ export default async function Datenschutz() {
         </section>
 
         <section className="space-y-4 text-gray-700">
-          <h2 className="text-xl font-semibold">7. Beschwerde</h2>
+          <h2 className="text-xl font-semibold">8. Beschwerde</h2>
           <p>
             Sie haben das Recht, sich bei der zuständigen Datenschutzbehörde zu beschweren:
             <br />
@@ -106,7 +126,7 @@ export default async function Datenschutz() {
         </section>
 
         <section className="space-y-4 text-gray-700">
-          <h2 className="text-xl font-semibold">8. SSL-Verschlüsselung</h2>
+          <h2 className="text-xl font-semibold">9. SSL-Verschlüsselung</h2>
           <p>
             Diese Website verwendet SSL-Verschlüsselung (https://). Ihre Daten werden verschlüsselt übertragen.
           </p>
