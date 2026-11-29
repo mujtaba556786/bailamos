@@ -7,6 +7,7 @@ import { SiteHeader } from "./site-header";
 import { NewsletterSignup } from "./newsletter-signup";
 import { addDays, berlinDate } from "../lib/booking-policy";
 import { withLocale,type Locale } from "../lib/i18n";
+import type { ReservationLimits } from "../lib/reservation-limits.ts";
 import { firstBookableDay, isBeforeOpening, openingDayLabel } from "../lib/opening-state.ts";
 
 // Show 2026-10-30 as 30.10.2026 (de) or 10/30/2026 (en) for guests.
@@ -18,7 +19,7 @@ type Result = { error?: string; tables?: { id: string }[]; times?:string[]; maxG
 const emptyDetails = { name: "", phone: "", email: "", occasion: "", dietary: "", notes: "" };
 
 // children: the server-rendered info block (address, hours, how to book). Shown below the form, hidden after sending.
-export function ReservationExperience({locale,children}:{locale:Locale;children?:React.ReactNode}) {
+export function ReservationExperience({locale,children,limits}:{locale:Locale;children?:React.ReactNode;limits:ReservationLimits}) {
   const L=(de:string,en:string)=>locale==="en"?en:de;
   const today = berlinDate();
   const [step, setStep] = useState<1 | 2 | 3>(1);
@@ -28,7 +29,7 @@ export function ReservationExperience({locale,children}:{locale:Locale;children?
   const [time, setTime] = useState("");
   const [guests, setGuests] = useState(2);
   const [nextFreeDate,setNextFreeDate]=useState("");
-  const [times,setTimes]=useState<string[]>([]),[maxGuests,setMaxGuests]=useState(4),[guestLimit,setGuestLimit]=useState(6),[groupNote,setGroupNote]=useState<{de:string;en:string}>({de:"Für Gruppen über 6 Personen schreiben Sie uns bitte per E-Mail an info@bailamos-waldcafe.de .",en:"For groups of more than 6 people, please email us at info@bailamos-waldcafe.de."}),[horizonDays,setHorizonDays]=useState(180),[slotsLoading,setSlotsLoading]=useState(true),[blockedInfo,setBlockedInfo]=useState<{reason:string;phone:string;email:string}|null>(null);
+  const [times,setTimes]=useState<string[]>([]),[maxGuests,setMaxGuests]=useState(limits.maxGuests),[guestLimit,setGuestLimit]=useState(limits.guestLimit),[groupNote,setGroupNote]=useState<{de:string;en:string}>(limits.groupNote),[horizonDays,setHorizonDays]=useState(limits.horizonDays),[slotsLoading,setSlotsLoading]=useState(true),[blockedInfo,setBlockedInfo]=useState<{reason:string;phone:string;email:string}|null>(null);
   const [details, setDetails] = useState(emptyDetails);
   const [trap, setTrap] = useState(""); // honeypot: hidden from people, bots fill it
   const [saving, setSaving] = useState(false);

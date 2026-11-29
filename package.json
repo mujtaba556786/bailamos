@@ -26,7 +26,8 @@
     "test:admin-auth": "node --test --experimental-test-coverage --test-coverage-include=lib/admin-rate-limit.ts scripts/test-admin-auth.mjs",
     "test:guest-mails": "node --import ./scripts/test-hooks/register.mjs --test --experimental-test-coverage --test-coverage-include=lib/reservation-mail.ts --test-coverage-include=lib/booking-service.ts --test-coverage-include=app/api/admin/reservations/route.ts --test-coverage-include=app/api/reservations/cancel/route.ts scripts/test-guest-mails.mjs",
     "test:gallery": "node --test --experimental-test-coverage --test-coverage-include=lib/marketing-content.ts scripts/test-gallery-ai-flag.mjs",
-    "test:story-info": "node --test --experimental-test-coverage --test-coverage-include=lib/story-info.ts scripts/test-story-info.mjs"
+    "test:story-info": "node --test --experimental-test-coverage --test-coverage-include=lib/story-info.ts scripts/test-story-info.mjs",
+    "test:reservation-limits": "node --test --experimental-test-coverage --test-coverage-include=lib/reservation-limits.ts scripts/test-reservation-limits.mjs"
   },
   "dependencies": {
     "drizzle-orm": "0.45.2",
