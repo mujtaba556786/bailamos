@@ -79,7 +79,7 @@ export function BookingRules({ config, change }: Props) {
         <SubSection title="Gruppengröße">
           <div className="grid gap-5 sm:grid-cols-2">
             <NumberField id={`${uid}-max`} label="Max. Gäste pro Reservierung" suffix="Gäste" min={1} max={50} value={reservation.maximumGuests} help="Obergrenze für eine einzelne Reservierung. Größere Anfragen lehnt das System ab." onChange={(value) => setReservation((r) => { r.maximumGuests = value; })} />
-            <NumberField id={`${uid}-form`} label="Größte Gruppe im Online-Formular" suffix="Gäste" min={1} max={20} value={reservation.guestSelectLimit} help={`Bis zu dieser Zahl buchen Gäste selbst. Darüber sehen sie den Hinweis unten. Online buchbar: bis ${online}.`} error={errors.guestSelectLimit} onChange={(value) => setReservation((r) => { r.guestSelectLimit = value; })} />
+            <NumberField id={`${uid}-form`} label="Größte Gruppe im Online-Formular" suffix="Gäste" min={1} max={24} value={reservation.guestSelectLimit} help={`Bis zu dieser Zahl buchen Gäste selbst. Darüber sehen sie den Hinweis unten. Online buchbar: bis ${online}.`} error={errors.guestSelectLimit} onChange={(value) => setReservation((r) => { r.guestSelectLimit = value; })} />
           </div>
           <div className="mt-5 grid gap-1.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
