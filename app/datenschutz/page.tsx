@@ -74,7 +74,8 @@ export default async function Datenschutz() {
           <p>
             Wenn Sie online eine Reservierung anfragen, speichern wir Ihren Namen, Ihre Telefonnummer, Ihre E-Mail-Adresse,
             Datum, Uhrzeit und Personenzahl. Unsere Mitarbeitenden erhalten eine Benachrichtigung im Messenger Telegram mit
-            Name, Telefonnummer, Datum, Uhrzeit, Personenzahl und Reservierungsnummer. Wir bearbeiten die Anfrage in unserem
+            Datum, Uhrzeit, Personenzahl und Reservierungsnummer. Name und Telefonnummer werden nicht an Telegram übermittelt;
+            die Mitarbeitenden sehen sie im Verwaltungsbereich. Wir bearbeiten die Anfrage in unserem
             Verwaltungsbereich und bestätigen oder lehnen sie ab. Eine Reservierung ist verbindlich, sobald wir sie bestätigt
             haben. Sie erhalten dazu eine E-Mail; über den darin enthaltenen persönlichen Link können Sie Ihre Anfrage einsehen
             oder stornieren.

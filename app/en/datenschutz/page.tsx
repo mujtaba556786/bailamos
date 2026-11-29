@@ -69,8 +69,8 @@ export default async function PrivacyPolicy() {
           <h2 className="text-xl font-semibold">5. Online Reservation Requests</h2>
           <p>
             If you request a reservation online, we store your name, phone number, email address, date, time and number of
-            guests. Our staff receive a notification in the messenger Telegram with name, phone number, date, time, number of
-            guests and reservation number. We process the request in our admin area and confirm or decline it. A reservation is
+            guests. Our staff receive a notification in the messenger Telegram with date, time, number of guests and reservation
+            number. Name and phone number are not sent to Telegram; staff see them in the admin area. We process the request in our admin area and confirm or decline it. A reservation is
             binding once we have confirmed it. You receive an email; the personal link in it lets you view or cancel your request.
           </p>
           <p>
