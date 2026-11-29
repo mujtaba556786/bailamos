@@ -166,7 +166,8 @@
       "time": "20:00",
       "image": "/samples/cocktails-night.webp",
       "featured": true,
-      "published": true
+      "published": true,
+      "bookingMode": "contact"
     }
   ]
 }

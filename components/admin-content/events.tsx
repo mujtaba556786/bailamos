@@ -88,6 +88,12 @@ export function EventsSection({ content, language, change, uploading, uploadMedi
               </label>
               <span className="hidden text-xs text-[#10261e]/50 sm:inline">JPG, PNG oder WebP</span>
             </div>
+            <Field label="Reservierung über die Website" hint="Wählen Sie „Telefon oder E-Mail“, wenn Gäste für dieses Event nicht online buchen sollen." className="sm:col-span-2">
+              <select value={event.bookingMode ?? "online"} onChange={(e) => edit(index, (item) => { item.bookingMode = e.target.value === "contact" ? "contact" : "online"; })} className={inputClass()}>
+                <option value="online">Online-Reservierung (Formular)</option>
+                <option value="contact">Telefon oder E-Mail (kein Online-Formular)</option>
+              </select>
+            </Field>
             <div className="grid gap-2 sm:col-span-2">
               <label className="flex items-center gap-3 text-sm"><input type="checkbox" checked={event.published} onChange={(e) => edit(index, (item) => { item.published = e.target.checked; })} className="h-5 w-5" />Auf der Website veröffentlichen</label>
               <label className="flex items-center gap-3 text-sm"><input type="checkbox" checked={event.showOnHome !== false} onChange={(e) => edit(index, (item) => { item.showOnHome = e.target.checked; })} className="h-5 w-5" />Auf der Startseite im Karussell zeigen</label>
