@@ -77,7 +77,7 @@ export default async function PrivacyPolicy() {
             <strong>Legal basis:</strong> Art. 6(1)(b) GDPR (steps prior to a contract, or performance of the contract).<br />
             <strong>Recipients:</strong> Telegram for staff notifications; IONOS for sending email; Cloudflare for hosting.
             Telegram may process data outside the EU.<br />
-            <strong>Storage period:</strong> [storage period to be set by the owner]
+            <strong>Storage period:</strong> 3 months after the reservation date
           </p>
         </section>
 

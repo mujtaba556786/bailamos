@@ -83,7 +83,7 @@ export default async function Datenschutz() {
             <strong>Rechtsgrundlage:</strong> Art. 6 Abs. 1 lit. b DSGVO (Durchführung vorvertraglicher Maßnahmen bzw. des Vertrags).<br />
             <strong>Empfänger:</strong> Telegram für die Mitarbeiter-Benachrichtigung; E-Mail-Versand über IONOS; Hosting über Cloudflare.
             Bei Telegram kann eine Verarbeitung außerhalb der EU stattfinden.<br />
-            <strong>Speicherdauer:</strong> [Speicherdauer bitte vom Inhaber festlegen]
+            <strong>Speicherdauer:</strong> 3 Monate nach dem Reservierungsdatum
           </p>
         </section>
 
