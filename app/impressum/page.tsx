@@ -22,7 +22,7 @@ export default async function Impressum() {
 
         <section className="mb-8 space-y-4 text-gray-700">
           <div>
-            <h2 className="mb-3 text-lg font-semibold">Angaben gemäß § 5 TMG</h2>
+            <h2 className="mb-3 text-lg font-semibold">Angaben gemäß § 5 DDG</h2>
             <p className="font-semibold">Shief Ullah</p>
             <p>Einzelunternehmen</p>
             <p className="mt-4">

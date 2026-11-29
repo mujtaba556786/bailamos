@@ -1,3 +1,4 @@
+import {upcomingPublishedEvents} from "../lib/event-schedule.ts";
 import Image from "next/image";
 import { Fragment } from "react";
 import { env } from "cloudflare:workers";
@@ -42,7 +43,7 @@ export async function HomeContent({locale}:{locale:Locale}) {
   const today=berlinDate();
   const faq=homeFaq(restaurant,locale,today);
   // Draft events can have no date; only published, upcoming events belong on public pages.
-  const marketing={...savedMarketing,events:savedMarketing.events.filter(event=>event.published&&event.date>=today).sort((a,b)=>a.date.localeCompare(b.date))};
+  const marketing={...savedMarketing,events:upcomingPublishedEvents(savedMarketing.events,today)};
   // Short text for the carousel: the admin teaser, or the first sentence of the event text. Full details stay on the events page.
 const carouselText=(event:{teaser?:{de:string;en:string};summary:{de:string;en:string}},locale:Locale)=>{const teaser=(event.teaser?.[locale]||"").trim();if(teaser)return teaser;const first=localized(event.summary,locale).split(/(?<=[.!?])\s/)[0];return first.length>140?first.slice(0,137)+"…":first};
 const signature=menu.dishes.filter(dish=>dish.featured&&dish.available);

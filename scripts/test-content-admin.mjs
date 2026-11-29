@@ -211,7 +211,7 @@ test("publishBlockers: images and videos need a German title", () => {
 });
 
 test("socialUrlError accepts real profile links and rejects others", () => {
-  assert.equal(socialUrlError("instagram", "https://www.instagram.com/bailamos.waldcafe/"), "");
+  assert.equal(socialUrlError("instagram", "https://www.instagram.com/bailamos_waldcafe/"), "");
   assert.equal(socialUrlError("facebook", "https://m.facebook.com/bailamos"), "");
   assert.equal(socialUrlError("youtube", "https://youtu.be/abc"), "");
   assert.equal(socialUrlError("tiktok", "https://www.tiktok.com/@bailamos.waldcafe"), "");

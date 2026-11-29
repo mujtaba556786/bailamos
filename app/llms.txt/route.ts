@@ -1,4 +1,6 @@
 import { env } from "cloudflare:workers";
+import { upcomingPublishedEvents } from "../../lib/event-schedule.ts";
+import { berlinDate } from "../../lib/booking-policy.ts";
 import { getMarketingContent } from "../../lib/marketing-content.ts";
 import { getMenuContent } from "../../lib/menu-content.ts";
 import { openingActive } from "../../lib/opening.ts";
@@ -50,7 +52,7 @@ Telefonnummer, Öffnungszeiten, Speisekarte und Online-Reservierung werden zur E
     })
     .filter(Boolean)
     .join("\n\n");
-  const events = marketing.events.filter((event) => event.published).map((event) => `- ${event.date} ${event.time}: ${event.title.de} — ${event.summary.de}`).join("\n") || "- Keine veröffentlichten Events.";
+  const events = upcomingPublishedEvents(marketing.events, berlinDate()).map((event) => `- ${event.date} ${event.time}: ${event.title.de} — ${event.summary.de}`).join("\n") || "- Keine veröffentlichten Events.";
 
   return text(`# Bailamos Waldcafé
 
