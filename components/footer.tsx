@@ -14,18 +14,18 @@ export function Footer({ lang = "de" }: { lang?: "de" | "en" }) {
             <a href={isDe ? "/impressum" : "/en/impressum"} className="text-xs text-white/70 underline hover:text-[#efc67e] transition-colors">
               {isDe ? "Impressum" : "Legal Notice"}
             </a>
-            <span className="text-white/30">·</span>
+            <span className="text-white/60">·</span>
             <a href={isDe ? "/datenschutz" : "/en/datenschutz"} className="text-xs text-white/70 underline hover:text-[#efc67e] transition-colors">
               {isDe ? "Datenschutz" : "Privacy Policy"}
             </a>
-            <span className="text-white/30">·</span>
+            <span className="text-white/60">·</span>
             <a href={isDe ? "/agb" : "/en/agb"} className="text-xs text-white/70 underline hover:text-[#efc67e] transition-colors">
               {isDe ? "AGB" : "Terms & Conditions"}
             </a>
           </nav>
 
           {/* Copyright + Tagline */}
-          <div className="flex flex-wrap items-center justify-center gap-2 text-xs text-white/40">
+          <div className="flex flex-wrap items-center justify-center gap-2 text-xs text-white/70">
             <span>© 2026 Bailamos Waldcafé</span>
             <span>·</span>
             <span>{tagline}</span>

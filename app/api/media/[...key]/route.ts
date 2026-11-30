@@ -12,7 +12,8 @@ export async function GET(request:Request,{params}:{params:Promise<{key:string[]
   if(!object)return new Response("Not found",{status:404});
   const headers=new Headers();object.writeHttpMetadata(headers);
   headers.set("etag",object.httpEtag);headers.set("x-content-type-options","nosniff");
-  headers.set("accept-ranges","bytes");headers.set("cache-control","public, max-age=86400");
+  headers.set("accept-ranges","bytes");// Every upload gets a new random key and a key never changes content, so browsers may keep it for a year.
+  headers.set("cache-control","public, max-age=31536000, immutable");
   // R2 reports the byte range it sent when a Range header was given; otherwise the whole object.
   const range=(object as {range?:{offset?:number;length?:number;suffix?:number}}).range;
   if(wantsRange&&range&&object.size){
