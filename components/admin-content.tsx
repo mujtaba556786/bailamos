@@ -1,4 +1,5 @@
 "use client";
+import { prepareUpload } from "../lib/image-upload";
 // "Website-Inhalte": sub-tabs for each part of the public site and one sticky save bar.
 // Everything lives in one content document, so "Veröffentlichen" always publishes all sub-tabs together.
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -122,9 +123,10 @@ export function AdminContent({ adminKey, onDirtyChange }: { adminKey: string; on
   }
 
   // purpose "hero": carousel images (JPG, PNG, WebP or AVIF, at most 5 MB); the server checks the same rules.
-  async function uploadMedia(file: File, expect?: "image", purpose?: "hero") {
+  async function uploadMedia(original: File, expect?: "image", purpose?: "hero") {
     setUploading(true); setError("");
     try {
+      const file = await prepareUpload(original);
       if (purpose === "hero" && file.size > 5 * 1024 * 1024) throw new Error("Das Bild darf höchstens 5 MB groß sein.");
       const result = await request(purpose === "hero" ? "/api/admin/media?purpose=hero" : "/api/admin/media", { method: "POST", headers: { "content-type": file.type }, body: file });
       if (expect === "image" && result.kind !== "image") throw new Error("Bitte ein Bild (JPG, PNG oder WebP) wählen.");

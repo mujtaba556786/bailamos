@@ -1,9 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import { CONSENT_KEY, GA_MEASUREMENT_ID, GTM_CONTAINER_ID } from "../lib/analytics";
 
 type Consent = "granted" | "denied" | null;
+
+// The admin area ("Verwaltung") and any browser that has opened it are never tracked.
+const OPT_OUT_KEY = "bailamos_no_ga";
+const ADMIN_PATH = /^\/(en\/)?admin(\/|$)/;
 
 // Nothing is loaded before the visitor agrees. The choice is remembered in this browser.
 function readConsent(): Consent {
@@ -23,16 +28,45 @@ function saveConsent(value: "granted" | "denied") {
   }
 }
 
+function isOptedOut(): boolean {
+  try {
+    return window.localStorage.getItem(OPT_OUT_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+// Remembers on this browser that it is an admin device, and tells gtag.js to send nothing.
+function optOut() {
+  try {
+    window.localStorage.setItem(OPT_OUT_KEY, "1");
+  } catch {
+    // Storage blocked: the flag is still set for this page view below.
+  }
+  if (GA_MEASUREMENT_ID) {
+    (window as unknown as Record<string, boolean>)[`ga-disable-${GA_MEASUREMENT_ID}`] = true;
+  }
+}
+
 export function Analytics() {
   const [consent, setConsent] = useState<Consent>(null);
   const trackingOn = Boolean(GA_MEASUREMENT_ID || GTM_CONTAINER_ID);
+  // Follows client-side navigation too, so moving from a public page into /admin is caught without a reload.
+  const pathname = usePathname();
+  const onAdmin = ADMIN_PATH.test(pathname);
 
   useEffect(() => {
     setConsent(readConsent());
   }, []);
 
   useEffect(() => {
+    if (onAdmin) optOut();
+  }, [onAdmin]);
+
+  useEffect(() => {
     if (consent !== "granted" || !trackingOn) return;
+    // Checked before anything is injected, so gtag('config') never runs on admin or opted-out browsers.
+    if (onAdmin || isOptedOut()) return;
     window.dataLayer = window.dataLayer || [];
     if (GTM_CONTAINER_ID) {
       // Tag Manager container. Tags inside it run only after this consent.
@@ -51,7 +85,7 @@ export function Analytics() {
       inline.textContent = `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${GA_MEASUREMENT_ID}',{anonymize_ip:true});`;
       document.head.appendChild(inline);
     }
-  }, [consent, trackingOn]);
+  }, [consent, trackingOn, onAdmin]);
 
   if (consent !== null || !trackingOn) return null;
 

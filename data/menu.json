@@ -6,7 +6,7 @@
         "de": "Sopas – Suppen",
         "en": "Sopas – Soups"
       },
-      "image": "/category-images/sopas.jpg"
+      "image": "/category-images/sopas.webp"
     },
     {
       "id": "ensaladas",
@@ -14,7 +14,7 @@
         "de": "Ensaladas – Salate",
         "en": "Ensaladas – Salads"
       },
-      "image": "/category-images/ensaladas.jpg"
+      "image": "/category-images/ensaladas.webp"
     },
     {
       "id": "vorspeisen",
@@ -22,7 +22,7 @@
         "de": "Vorspeisen – Entradas",
         "en": "Starters – Entradas"
       },
-      "image": "/category-images/vorspeisen.jpg"
+      "image": "/category-images/vorspeisen.webp"
     },
     {
       "id": "tacos",
@@ -30,7 +30,7 @@
         "de": "Tacos",
         "en": "Tacos"
       },
-      "image": "/category-images/tacos.jpg"
+      "image": "/category-images/tacos.webp"
     },
     {
       "id": "quesadillas",
@@ -38,7 +38,7 @@
         "de": "Quesadillas",
         "en": "Quesadillas"
       },
-      "image": "/category-images/quesadillas.jpg"
+      "image": "/category-images/quesadillas.webp"
     },
     {
       "id": "enchiladas",
@@ -46,7 +46,7 @@
         "de": "Enchiladas",
         "en": "Enchiladas"
       },
-      "image": "/category-images/enchiladas.jpg"
+      "image": "/category-images/enchiladas.webp"
     },
     {
       "id": "burritos",
@@ -54,7 +54,7 @@
         "de": "Burritos",
         "en": "Burritos"
       },
-      "image": "/category-images/burritos.jpg"
+      "image": "/category-images/burritos.webp"
     },
     {
       "id": "tacos-spezial",
@@ -62,7 +62,7 @@
         "de": "Tacos Spezial",
         "en": "Tacos Special"
       },
-      "image": "/category-images/tacos-spezial.jpg"
+      "image": "/category-images/tacos-spezial.webp"
     },
     {
       "id": "fajitas",
@@ -70,7 +70,7 @@
         "de": "Fajitas – aus der heißen Pfanne",
         "en": "Fajitas – from the hot pan"
       },
-      "image": "/category-images/fajitas.jpg"
+      "image": "/category-images/fajitas.webp"
     },
     {
       "id": "kinder",
@@ -78,7 +78,7 @@
         "de": "Für unsere kleinen Gäste",
         "en": "For our little guests"
       },
-      "image": "/category-images/kinder.jpg"
+      "image": "/category-images/kinder.webp"
     },
     {
       "id": "principales",
@@ -86,7 +86,7 @@
         "de": "Hauptgerichte",
         "en": "Main courses"
       },
-      "image": "/category-images/principales.jpg"
+      "image": "/category-images/principales.webp"
     },
     {
       "id": "postres",
@@ -94,7 +94,7 @@
         "de": "Desserts",
         "en": "Desserts"
       },
-      "image": "/category-images/postres.jpg"
+      "image": "/category-images/postres.webp"
     },
     {
       "id": "cocktails",
@@ -102,7 +102,7 @@
         "de": "Cocktails",
         "en": "Cocktails"
       },
-      "image": "/category-images/cocktails.jpg"
+      "image": "/category-images/cocktails.webp"
     }
   ],
   "dishes": [
@@ -118,7 +118,7 @@
         "en": "Tomato soup with feta cheese and avocado, served with crispy tortilla strips."
       },
       "price": 5.9,
-      "image": "/menu-images/sopa-de-tortilla.jpg",
+      "image": "/menu-images/sopa-de-tortilla.webp",
       "featured": false,
       "available": true,
       "spicy": 0,
@@ -139,7 +139,7 @@
         "en": "Mexican sweetcorn cream soup."
       },
       "price": 5.9,
-      "image": "/menu-images/sopa-de-maiz.jpg",
+      "image": "/menu-images/sopa-de-maiz.webp",
       "featured": false,
       "available": true,
       "spicy": 0,
@@ -160,7 +160,7 @@
         "en": "Hearty stew with beef mince, corn, beans and jalapeños, served with tortillas."
       },
       "price": 6.9,
-      "image": "/menu-images/chili-con-carne.jpg",
+      "image": "/menu-images/chili-con-carne.webp",
       "featured": false,
       "available": true,
       "spicy": 0,
@@ -180,7 +180,7 @@
         "en": "Hearty stew with beef mince, corn, beans and jalapeños, topped with melted cheese."
       },
       "price": 7.9,
-      "image": "/menu-images/chili-con-carne-y-queso.jpg",
+      "image": "/menu-images/chili-con-carne-y-queso.webp",
       "featured": false,
       "available": true,
       "spicy": 0,
@@ -201,7 +201,7 @@
         "en": "Mixed salad with house-made dressing, kidney beans, feta cheese and tortilla."
       },
       "price": 8.5,
-      "image": "/menu-images/ensalada-mixta.jpg",
+      "image": "/menu-images/ensalada-mixta.webp",
       "featured": false,
       "available": true,
       "spicy": 0,
@@ -221,7 +221,7 @@
         "en": "Crisp salad with grilled chicken breast, croutons, Parmesan and Caesar dressing."
       },
       "price": 11.9,
-      "image": "/menu-images/chicken-caesar-salat.jpg",
+      "image": "/menu-images/chicken-caesar-salat.webp",
       "featured": false,
       "available": true,
       "spicy": 0,
@@ -243,7 +243,7 @@
         "en": "Colourful salad with grilled chicken breast, fresh mango and house-made dressing."
       },
       "price": 11.9,
-      "image": "/menu-images/chicken-mango-salat.jpg",
+      "image": "/menu-images/chicken-mango-salat.webp",
       "featured": false,
       "available": true,
       "spicy": 0,
@@ -263,7 +263,7 @@
         "en": "Mixed salad with beef strips, avocado, corn, beans, bell pepper and feta cheese."
       },
       "price": 13.9,
-      "image": "/menu-images/ensalada-rancho.jpg",
+      "image": "/menu-images/ensalada-rancho.webp",
       "featured": false,
       "available": true,
       "spicy": 0,
@@ -283,7 +283,7 @@
         "en": "Mixed salad with fried prawns, avocado, cherry tomatoes and house-made dressing."
       },
       "price": 12.9,
-      "image": "/menu-images/ensalada-de-camarones.jpg",
+      "image": "/menu-images/ensalada-de-camarones.webp",
       "featured": false,
       "available": true,
       "spicy": 0,
@@ -304,7 +304,7 @@
         "en": "Tortilla chips with guacamole, sour cream and salsa."
       },
       "price": 8.9,
-      "image": "/menu-images/chips-contres-salsa.jpg",
+      "image": "/menu-images/chips-contres-salsa.webp",
       "featured": false,
       "available": true,
       "spicy": 0,
@@ -324,7 +324,7 @@
         "en": "Tortilla chips baked with cheese, served with salsa picante."
       },
       "price": 9.9,
-      "image": "/menu-images/nachos-con-queso.jpg",
+      "image": "/menu-images/nachos-con-queso.webp",
       "featured": false,
       "available": true,
       "spicy": 0,
@@ -344,7 +344,7 @@
         "en": "Tortilla chips with baked onions, tomatoes, jalapeños, coriander and melted cheese, served with sour cream."
       },
       "price": 10.5,
-      "image": "/menu-images/nachos-mexicana.jpg",
+      "image": "/menu-images/nachos-mexicana.webp",
       "featured": false,
       "available": true,
       "spicy": 0,
@@ -364,7 +364,7 @@
         "en": "Tortilla chips with chicken and melted cheese, served with sour cream and guacamole."
       },
       "price": 10.9,
-      "image": "/menu-images/nachos-con-pollo.jpg",
+      "image": "/menu-images/nachos-con-pollo.webp",
       "featured": false,
       "available": true,
       "spicy": 0,
@@ -384,7 +384,7 @@
         "en": "Tortilla chips with beef mince and melted cheese, served with sour cream and guacamole."
       },
       "price": 11.9,
-      "image": "/menu-images/nachos-con-carne.jpg",
+      "image": "/menu-images/nachos-con-carne.webp",
       "featured": false,
       "available": true,
       "spicy": 0,
@@ -404,7 +404,7 @@
         "en": "6 jalapeños filled with cheddar cheese, served with sour cream."
       },
       "price": 8.5,
-      "image": "/menu-images/diablitos.jpg",
+      "image": "/menu-images/diablitos.webp",
       "featured": false,
       "available": true,
       "spicy": 0,
@@ -424,7 +424,7 @@
         "en": "6 mozzarella sticks filled with mozzarella cheese, served with sour cream."
       },
       "price": 8.5,
-      "image": "/menu-images/mozzarella-cheese-sticks.jpg",
+      "image": "/menu-images/mozzarella-cheese-sticks.webp",
       "featured": false,
       "available": true,
       "spicy": 0,
@@ -444,7 +444,7 @@
         "en": "Crispy fried chicken wings, served with B.B.Q. sauce."
       },
       "price": 8.9,
-      "image": "/menu-images/chicken-wings.jpg",
+      "image": "/menu-images/chicken-wings.webp",
       "featured": false,
       "available": true,
       "spicy": 0,
@@ -464,7 +464,7 @@
         "en": "Chicken breast strips, served with cornflakes and a salad bouquet in honey-mustard dressing."
       },
       "price": 9.9,
-      "image": "/menu-images/stiky-fingers.jpg",
+      "image": "/menu-images/stiky-fingers.webp",
       "featured": false,
       "available": true,
       "spicy": 0,
@@ -485,7 +485,7 @@
         "en": "Fried tortilla rolls filled with spicy chicken breast strips, served with cheddar cheese dip."
       },
       "price": 9.9,
-      "image": "/menu-images/taquitos.jpg",
+      "image": "/menu-images/taquitos.webp",
       "featured": false,
       "available": true,
       "spicy": 0,
@@ -505,7 +505,7 @@
         "en": "A selection of the starters above. For 2 people."
       },
       "price": 16.9,
-      "image": "/menu-images/platte-de-bailamos.jpg",
+      "image": "/menu-images/platte-de-bailamos.webp",
       "featured": false,
       "available": true,
       "spicy": 0,
@@ -527,7 +527,7 @@
         "en": "Three corn tortillas with spiced beef mince, lettuce, tomatoes, onions and cheese."
       },
       "price": 8.5,
-      "image": "/menu-images/tacos-mexicana.jpg",
+      "image": "/menu-images/tacos-mexicana.webp",
       "featured": false,
       "available": true,
       "spicy": 0,
@@ -548,7 +548,7 @@
         "en": "Three corn tortillas with juicy chicken, lettuce, tomatoes, onions and cheese."
       },
       "price": 9.9,
-      "image": "/menu-images/tacos-con-pollo.jpg",
+      "image": "/menu-images/tacos-con-pollo.webp",
       "featured": false,
       "available": true,
       "spicy": 0,
@@ -569,7 +569,7 @@
         "en": "Three corn tortillas with tender beef strips, bell pepper, onions, lettuce and cheese."
       },
       "price": 10.5,
-      "image": "/menu-images/tacos-con-carne.jpg",
+      "image": "/menu-images/tacos-con-carne.webp",
       "featured": false,
       "available": true,
       "spicy": 0,
@@ -590,7 +590,7 @@
         "en": "Wheat tortilla filled with cheese, sautéed vegetables, bell pepper and onions, served with salad, guacamole and sour cream."
       },
       "price": 13.9,
-      "image": "/menu-images/quesadilla-vegetarianas.jpg",
+      "image": "/menu-images/quesadilla-vegetarianas.webp",
       "featured": false,
       "available": true,
       "spicy": 0,
@@ -613,7 +613,7 @@
         "en": "Wheat tortilla filled with chicken, cheese, bell pepper and onions, served with salad, guacamole and sour cream."
       },
       "price": 14.9,
-      "image": "/menu-images/quesadilla-de-pollo.jpg",
+      "image": "/menu-images/quesadilla-de-pollo.webp",
       "featured": false,
       "available": true,
       "spicy": 0,
@@ -635,7 +635,7 @@
         "en": "Wheat tortilla filled with beef, cheese, bell pepper and onions, served with salad, guacamole and sour cream."
       },
       "price": 15.9,
-      "image": "/menu-images/quesadilla-de-carne.jpg",
+      "image": "/menu-images/quesadilla-de-carne.webp",
       "featured": false,
       "available": true,
       "spicy": 0,
@@ -657,7 +657,7 @@
         "en": "Wheat tortilla with chicken and beef, cheese, bell pepper and onions, served with salad, guacamole and sour cream."
       },
       "price": 16.9,
-      "image": "/menu-images/quesadilla-combinada.jpg",
+      "image": "/menu-images/quesadilla-combinada.webp",
       "featured": false,
       "available": true,
       "spicy": 0,
@@ -679,7 +679,7 @@
         "en": "Two corn tortillas filled with fresh vegetables, baked with tomato sauce and cheese, served with rice, refried beans, guacamole, sour cream and salad."
       },
       "price": 14.5,
-      "image": "/menu-images/enchiladas-de-vegetarianas.jpg",
+      "image": "/menu-images/enchiladas-de-vegetarianas.webp",
       "featured": false,
       "available": true,
       "spicy": 0,
@@ -701,7 +701,7 @@
         "en": "Two corn tortillas filled with chicken, baked with tomato sauce and cheese, served with rice, refried beans, guacamole, sour cream and salad."
       },
       "price": 15.9,
-      "image": "/menu-images/enchiladas-de-pollo.jpg",
+      "image": "/menu-images/enchiladas-de-pollo.webp",
       "featured": false,
       "available": true,
       "spicy": 0,
@@ -722,7 +722,7 @@
         "en": "Two corn tortillas filled with beef, baked with tomato sauce and cheese, served with rice, refried beans, guacamole, sour cream and salad."
       },
       "price": 16.9,
-      "image": "/menu-images/enchiladas-de-carne.jpg",
+      "image": "/menu-images/enchiladas-de-carne.webp",
       "featured": false,
       "available": true,
       "spicy": 0,
@@ -743,7 +743,7 @@
         "en": "Three corn tortillas – one with chicken, one with beef and one vegetarian – baked with tomato sauce and cheese, served with rice, refried beans, guacamole, sour cream and salad."
       },
       "price": 18.9,
-      "image": "/menu-images/enchiladas-combinadas.jpg",
+      "image": "/menu-images/enchiladas-combinadas.webp",
       "featured": false,
       "available": true,
       "spicy": 0,
@@ -764,7 +764,7 @@
         "en": "Large rolled wheat tortilla filled with mixed vegetables, rice and refried beans, baked with tomato sauce and cheese, served with guacamole, sour cream and salad."
       },
       "price": 14.5,
-      "image": "/menu-images/burrito-vegetariano.jpg",
+      "image": "/menu-images/burrito-vegetariano.webp",
       "featured": false,
       "available": true,
       "spicy": 0,
@@ -786,7 +786,7 @@
         "en": "Large rolled wheat tortilla filled with chicken, rice and refried beans, baked with tomato sauce and cheese, served with guacamole, sour cream and salad."
       },
       "price": 15.9,
-      "image": "/menu-images/burrito-pollo.jpg",
+      "image": "/menu-images/burrito-pollo.webp",
       "featured": false,
       "available": true,
       "spicy": 0,
@@ -807,7 +807,7 @@
         "en": "Large rolled wheat tortilla filled with beef mince, rice and refried beans, baked with tomato sauce and cheese, served with guacamole, sour cream and salad."
       },
       "price": 16.9,
-      "image": "/menu-images/burrito-carne.jpg",
+      "image": "/menu-images/burrito-carne.webp",
       "featured": false,
       "available": true,
       "spicy": 0,
@@ -828,7 +828,7 @@
         "en": "Large rolled wheat tortilla filled with marinated chicken breast strips, beans and several cheeses, baked with tomato sauce and cheese, served with guacamole, sour cream and salad."
       },
       "price": 17.5,
-      "image": "/menu-images/burrito-bailamos.jpg",
+      "image": "/menu-images/burrito-bailamos.webp",
       "featured": false,
       "available": true,
       "spicy": 0,
@@ -849,7 +849,7 @@
         "en": "Three small wheat tortillas filled with chicken, beef mince and vegetables, baked with cheese, served with rice, guacamole, sour cream and salad."
       },
       "price": 18.9,
-      "image": "/menu-images/burritos-tres-amigos.jpg",
+      "image": "/menu-images/burritos-tres-amigos.webp",
       "featured": false,
       "available": true,
       "spicy": 0,
@@ -870,7 +870,7 @@
         "en": "Fried zucchini, aubergine, tomatoes, bell pepper, onions and mushrooms in herb tomato sauce, baked with cheese, served with 4 corn tortillas."
       },
       "price": 16.9,
-      "image": "/menu-images/tacos-vegetarianos.jpg",
+      "image": "/menu-images/tacos-vegetarianos.webp",
       "featured": false,
       "available": true,
       "spicy": 0,
@@ -892,7 +892,7 @@
         "en": "Fried chicken breast strips with onions and tomatoes in an exotic sauce, baked with cheese, served with 4 wheat tortillas."
       },
       "price": 17.9,
-      "image": "/menu-images/tacos-de-pollo.jpg",
+      "image": "/menu-images/tacos-de-pollo.webp",
       "featured": false,
       "available": true,
       "spicy": 0,
@@ -913,7 +913,7 @@
         "en": "Fried beef steak strips with bell pepper, onions and tomatoes in an exotic sauce, baked with cheese, served with 4 wheat tortillas."
       },
       "price": 18.9,
-      "image": "/menu-images/tacos-de-carne.jpg",
+      "image": "/menu-images/tacos-de-carne.webp",
       "featured": false,
       "available": true,
       "spicy": 0,
@@ -934,7 +934,7 @@
         "en": "Grilled prawns with bell pepper, onions and tomatoes in an exotic sauce, baked with cheese, served with 4 wheat tortillas."
       },
       "price": 18.5,
-      "image": "/menu-images/tacos-mexicanos-de-camarones.jpg",
+      "image": "/menu-images/tacos-mexicanos-de-camarones.webp",
       "featured": false,
       "available": true,
       "spicy": 0,
@@ -956,7 +956,7 @@
         "en": "Fried chicken breast and beef steak strips with bell pepper, onions and tomatoes in an exotic sauce, baked with cheese, served with 4 wheat tortillas."
       },
       "price": 18.9,
-      "image": "/menu-images/tacos-combinadas.jpg",
+      "image": "/menu-images/tacos-combinadas.webp",
       "featured": false,
       "available": true,
       "spicy": 0,
@@ -977,7 +977,7 @@
         "en": "Fried beef hip steak strips with bell pepper and onions, served with 3 wheat tortillas, beans, feta cheese, guacamole, salsa verde and salad."
       },
       "price": 18.9,
-      "image": "/menu-images/tacos-al-pastor.jpg",
+      "image": "/menu-images/tacos-al-pastor.webp",
       "featured": false,
       "available": true,
       "spicy": 0,
@@ -998,7 +998,7 @@
         "en": "With assorted grilled vegetables in a special sauce. Served on a hot pan with 4 tortillas, guacamole, salsa and sour cream."
       },
       "price": 16.9,
-      "image": "/menu-images/fajita-amazona.jpg",
+      "image": "/menu-images/fajita-amazona.webp",
       "featured": false,
       "available": true,
       "spicy": 0,
@@ -1020,7 +1020,7 @@
         "en": "With chicken breast strips in a special sauce. Served on a hot pan with 4 tortillas, guacamole, salsa and sour cream."
       },
       "price": 18.9,
-      "image": "/menu-images/fajitas-de-pollo.jpg",
+      "image": "/menu-images/fajitas-de-pollo.webp",
       "featured": false,
       "available": true,
       "spicy": 0,
@@ -1041,7 +1041,7 @@
         "en": "With beef steak strips in a special sauce. Served on a hot pan with 4 tortillas, guacamole, salsa and sour cream."
       },
       "price": 19.9,
-      "image": "/menu-images/fajitas-de-carne.jpg",
+      "image": "/menu-images/fajitas-de-carne.webp",
       "featured": false,
       "available": true,
       "spicy": 0,
@@ -1062,7 +1062,7 @@
         "en": "With grilled prawns in a special sauce. Served on a hot pan with 4 tortillas, guacamole, salsa and sour cream."
       },
       "price": 20.9,
-      "image": "/menu-images/fajitas-de-camarones.jpg",
+      "image": "/menu-images/fajitas-de-camarones.webp",
       "featured": false,
       "available": true,
       "spicy": 0,
@@ -1084,7 +1084,7 @@
         "en": "With beef hip steak strips and chicken breast strips in a special sauce. Served on a hot pan with 4 tortillas, guacamole, salsa and sour cream."
       },
       "price": 20.9,
-      "image": "/menu-images/fajitas-combinadas.jpg",
+      "image": "/menu-images/fajitas-combinadas.webp",
       "featured": false,
       "available": true,
       "spicy": 0,
@@ -1105,7 +1105,7 @@
         "en": "Juicy beef with iceberg lettuce, tomatoes and cucumber, served with fries."
       },
       "price": 9.9,
-      "image": "/menu-images/junior-burger.jpg",
+      "image": "/menu-images/junior-burger.webp",
       "featured": false,
       "available": true,
       "spicy": 0,
@@ -1126,7 +1126,7 @@
         "en": "With tomato or cream sauce."
       },
       "price": 9.5,
-      "image": "/menu-images/pasta-bambini.jpg",
+      "image": "/menu-images/pasta-bambini.webp",
       "featured": false,
       "available": true,
       "spicy": 0,
@@ -1147,7 +1147,7 @@
         "en": "6 pieces, served with fries."
       },
       "price": 8.9,
-      "image": "/menu-images/chicken-nuggets.jpg",
+      "image": "/menu-images/chicken-nuggets.webp",
       "featured": false,
       "available": true,
       "spicy": 0,
@@ -1167,7 +1167,7 @@
         "en": "Grilled chicken breast fillet, served with fries and salad."
       },
       "price": 8.9,
-      "image": "/menu-images/new-york-chicken.jpg",
+      "image": "/menu-images/new-york-chicken.webp",
       "featured": false,
       "available": true,
       "spicy": 0,

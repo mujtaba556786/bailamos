@@ -21,7 +21,7 @@ export function SiteHeader({ active, locale = "de" }: { active?: string; locale?
   return <header className="relative z-50 border-b border-[#c68a3b]/25 bg-[#07110d] text-[#f5e8d3]">
     <div className="mx-auto flex h-24 max-w-[1440px] items-center justify-between px-5 sm:px-10 lg:px-16">
       <a href={p("/")} className="flex items-center gap-3" aria-label={en ? "Bailamos home" : "Bailamos Startseite"}>
-        <Image src="/bailamos-logo.jpg" width={62} height={62} alt="Bailamos Logo" className="h-14 w-14 rounded-full object-cover ring-1 ring-[#c68a3b]/45" priority />
+        <Image src="/bailamos-logo.webp" width={62} height={62} alt="Bailamos Logo" className="h-14 w-14 rounded-full object-cover ring-1 ring-[#c68a3b]/45" priority />
         <span className="font-display hidden text-xl tracking-[.08em] sm:inline">BAILAMOS</span>
       </a>
       <nav className="hidden items-center gap-7 text-sm lg:flex" aria-label={en ? "Main navigation" : "Hauptnavigation"}>

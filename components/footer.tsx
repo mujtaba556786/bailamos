@@ -25,7 +25,7 @@ export function Footer({ lang = "de" }: { lang?: "de" | "en" }) {
           </nav>
 
           {/* Copyright + Tagline */}
-          <div className="flex flex-wrap items-center justify-center gap-2 text-xs text-white/40">
+          <div className="flex flex-wrap items-center justify-center gap-2 text-xs text-white/70">
             <span>© 2026 Bailamos Waldcafé</span>
             <span>·</span>
             <span>{tagline}</span>

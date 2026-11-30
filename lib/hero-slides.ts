@@ -34,7 +34,7 @@ export const WELCOME_SLIDE: HeroSlide = {
   active: true,
   startsAt: "",
   endsAt: "",
-  image: "/restaurant/bar-interior.jpg",
+  image: "/restaurant/bar-interior.webp",
   hasBakedText: false,
   alt: { de: "Die Bar im Bailamos am Abend", en: "The bar at Bailamos in the evening" },
   badge: { de: "Willkommen", en: "Welcome" },

@@ -1,4 +1,5 @@
 "use client";
+import { prepareUpload } from "../lib/image-upload";
 // Speisekarte admin. Holds the menu state and talks to the API; the panes live in components/admin-menu/.
 import { useEffect, useState } from "react";
 import { Languages, Loader2, Save, UtensilsCrossed } from "lucide-react";
@@ -131,7 +132,8 @@ export function AdminMenu({ adminKey }: { adminKey: string }) {
     } finally { setTranslating(false); }
   }
 
-  async function uploadMedia(file: File) {
+  async function uploadMedia(original: File) {
+    const file = await prepareUpload(original);
     const result = await request("/api/admin/media", { method: "POST", headers: { "content-type": file.type }, body: file });
     if (result.kind !== "image") throw new Error("Bitte ein Bild auswählen.");
     return result.url as string;

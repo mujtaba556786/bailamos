@@ -1,4 +1,5 @@
 "use client";
+import { prepareUpload } from "../lib/image-upload";
 
 import { useMemo, useState } from "react";
 import { AlertTriangle, CheckCircle2, FileSpreadsheet, FolderOpen, Loader2, UploadCloud } from "lucide-react";
@@ -67,7 +68,7 @@ export function AdminMenuImport({adminKey,menu,onApply}:{adminKey:string;menu:Me
     finally{setParsing(false)}
   }
 
-  async function uploadImage(file:File){const response=await fetch("/api/admin/media",{method:"POST",headers:{"x-admin-key":adminKey,"content-type":file.type},body:file}),result=await response.json() as any;if(!response.ok)throw new Error(result.error||`Bild ${file.name} konnte nicht hochgeladen werden.`);return result.url as string}
+  async function uploadImage(original:File){const file=await prepareUpload(original);const response=await fetch("/api/admin/media",{method:"POST",headers:{"x-admin-key":adminKey,"content-type":file.type},body:file}),result=await response.json() as any;if(!response.ok)throw new Error(result.error||`Bild ${file.name} konnte nicht hochgeladen werden.`);return result.url as string}
 
   async function apply(){
     if(!rows.length||summary.errors){setError("Bitte zuerst alle Importfehler korrigieren.");return}

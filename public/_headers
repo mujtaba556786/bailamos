@@ -1,0 +1,18 @@
+# Cache lifetimes for the image folders in /public (not versioned file names, so one week, not immutable).
+# HTML and /api routes are not listed here and keep their own headers.
+/bailamos-logo.webp
+  Cache-Control: public, max-age=604800
+/restaurant/*
+  Cache-Control: public, max-age=604800
+/gallery-ai/*
+  Cache-Control: public, max-age=604800
+/menu-images/*
+  Cache-Control: public, max-age=604800
+/category-images/*
+  Cache-Control: public, max-age=604800
+/samples/*
+  Cache-Control: public, max-age=604800
+/table-*.webp
+  Cache-Control: public, max-age=604800
+/email-logo.jpg
+  Cache-Control: public, max-age=604800

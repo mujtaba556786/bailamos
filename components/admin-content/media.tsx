@@ -25,7 +25,7 @@ export function MediaSection({ content, language, change, uploading, uploadMedia
     setProblem("");
     const allowed = ACCEPT.split(",");
     const bad = files.filter((file) => !allowed.includes(file.type) || file.size > MAX_BYTES);
-    if (bad.length) setProblem(`${bad.map((file) => file.name).join(", ")}: nur JPG, PNG, WebP, MP4 oder WebM bis 50 MB.`);
+    if (bad.length) setProblem(`${bad.map((file) => file.name).join(", ")}: nur JPG, PNG, WebP (bis 10 MB) oder MP4, WebM (bis 50 MB).`);
     const good = files.filter((file) => !bad.includes(file));
     for (const [position, file] of good.entries()) {
       setProgress(good.length > 1 ? `${position + 1} von ${good.length}` : "");
@@ -33,7 +33,7 @@ export function MediaSection({ content, language, change, uploading, uploadMedia
       if (!result) continue;
       const name = file.name.replace(/\.[^.]+$/, "") || "Video";
       // Images start without a title on purpose: the title becomes the alt text, so it must be written by a person.
-      if (result.kind === "image") change((copy) => { copy.demoMedia.gallery.push({ label: { de: "", en: "" }, source: "Bailamos", url: result.url, image: result.url }); });
+      if (result.kind === "image") change((copy) => { copy.demoMedia.gallery.push({ label: { de: "", en: "" }, source: "Bailamos", url: result.url, image: result.url, isAiGenerated: false }); });
       else change((copy) => { copy.demoMedia.videos.push({ title: { de: name, en: name }, source: "Bailamos", url: result.url, poster: "/table-terrace.webp" }); });
     }
     setProgress("");
@@ -83,6 +83,17 @@ export function MediaSection({ content, language, change, uploading, uploadMedia
               className={`min-h-10 w-full min-w-0 rounded-lg border px-2 text-sm text-[#10261e] ${warning === "Titel fehlt" && language === "de" ? "border-[#a52520]" : ""}`}
             />
           </label>
+          {image && (
+            <label className="flex min-h-10 items-center gap-2 text-sm text-[#10261e]">
+              <input
+                type="checkbox"
+                checked={image.isAiGenerated}
+                onChange={(event) => change((copy) => { copy.demoMedia.gallery[index].isAiGenerated = event.target.checked; })}
+                className="h-4 w-4 accent-[#a52520]"
+              />
+              KI-generiert (zeigt „KI-Vorschau“ auf der Startseite)
+            </label>
+          )}
           <div className="flex items-center gap-1">
             <button type="button" aria-label={`${noun} ${index + 1} nach vorne`} disabled={index === 0} onClick={() => move(kind, index, index - 1)} className="grid h-10 w-10 place-items-center rounded-full text-[#10261e]/60 hover:bg-[#f4f0e8] disabled:opacity-30"><ArrowLeft size={16} /></button>
             <button type="button" aria-label={`${noun} ${index + 1} nach hinten`} disabled={index === count - 1} onClick={() => move(kind, index, index + 1)} className="grid h-10 w-10 place-items-center rounded-full text-[#10261e]/60 hover:bg-[#f4f0e8] disabled:opacity-30"><ArrowRight size={16} /></button>
@@ -104,7 +115,7 @@ export function MediaSection({ content, language, change, uploading, uploadMedia
       >
         {uploading ? <Loader2 className="animate-spin text-[#a52520]" /> : <UploadCloud className="text-[#a52520]" />}
         <strong>{uploading ? `Wird hochgeladen… ${progress}` : "Bilder oder Videos hierher ziehen oder auswählen"}</strong>
-        <span className="text-sm text-[#10261e]/55">JPG, PNG, WebP, MP4 oder WebM · bis 50 MB · mehrere Dateien möglich</span>
+        <span className="text-sm text-[#10261e]/55">JPG, PNG, WebP bis 10 MB · MP4, WebM bis 50 MB · mehrere Dateien möglich</span>
         <input type="file" multiple accept={ACCEPT} disabled={uploading} className="sr-only" onChange={(event) => { void uploadFiles(Array.from(event.target.files ?? [])); event.target.value = ""; }} />
       </label>
       {problem && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{problem}</p>}

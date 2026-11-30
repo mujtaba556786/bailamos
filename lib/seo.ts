@@ -143,8 +143,8 @@ export function restaurantJsonLd(restaurant: { name: string; legalName: string; 
     legalName: restaurant.legalName,
     description: "Mexikanisches Restaurant und Cocktailbar im Bailamos Waldcafé in Brandenburg an der Havel.",
     url: getSiteUrl("/").toString(),
-    image: getSiteUrl("/restaurant/terrace-exterior.jpg").toString(),
-    logo: getSiteUrl("/bailamos-logo.jpg").toString(),
+    image: getSiteUrl("/restaurant/terrace-exterior.webp").toString(),
+    logo: getSiteUrl("/bailamos-logo.webp").toString(),
     telephone: restaurant.contact.phone,
     email: restaurant.contact.email,
     address: {

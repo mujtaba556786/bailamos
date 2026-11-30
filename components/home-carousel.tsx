@@ -93,7 +93,7 @@ export function HomeCarousel({ slides, labels }: { slides: HighlightSlide[]; lab
               className={`absolute inset-0 transition-opacity duration-[1400ms] ease-out ${active ? "z-10 opacity-100" : "z-0 opacity-0"}`}
             >
               <div className={`absolute inset-0 ${active && !reducedMotion ? "carousel-kenburns" : ""}`}>
-                {loaded.has(position) && <Image src={slide.image} alt={slide.alt || ""} fill priority={position === 0} loading={position === 0 ? undefined : "lazy"} sizes="100vw" className="object-cover" />}
+                {loaded.has(position) && <Image src={slide.image} alt={slide.alt || ""} fill priority={position === 0} loading={position === 0 ? undefined : "lazy"} sizes="100vw" unoptimized className="object-cover" />}
               </div>
               <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(5,13,10,.9)_0%,rgba(5,13,10,.62)_42%,rgba(5,13,10,.1)_78%)]" />
               <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-[#09130f] via-[#09130f]/40 to-transparent" />

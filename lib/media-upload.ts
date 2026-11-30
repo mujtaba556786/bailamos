@@ -1,6 +1,8 @@
 // Upload checks for /api/admin/media. The browser's claimed type is not trusted:
 // the first bytes of the file must match it. SVG, HTML and every other type are refused.
 
+// Photos (JPG, PNG, WebP) may be at most 10 MB; videos (MP4, WebM) at most 50 MB.
+export const MAX_IMAGE_UPLOAD_BYTES = 10 * 1024 * 1024;
 export const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
 export const UPLOAD_TYPES = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "video/mp4": "mp4", "video/webm": "webm" } as const;
 // Homepage carousel images ("?purpose=hero"): photos only, AVIF allowed, at most 5 MB.

@@ -34,7 +34,7 @@ export function DishPage({ dish, category, related, locale }: { dish: Dish; cate
         </div>
         <section className="flex items-center px-7 py-14 sm:px-14 lg:px-20">
           <div className="max-w-xl">
-            <nav aria-label="Breadcrumb" className="text-sm text-white/60">
+            <nav aria-label="Breadcrumb" className="text-sm text-white/70">
               <ol className="flex flex-wrap gap-2">
                 <li><a href={withLocale("/", locale)} className="hover:text-white">Bailamos Waldcafé</a> ›</li>
                 <li><a href={menuPath} className="hover:text-white">{L("Speisekarte", "Menu")}</a> ›</li>
@@ -51,7 +51,7 @@ export function DishPage({ dish, category, related, locale }: { dish: Dish; cate
                 {L("Aktuell nicht verfügbar", "Currently unavailable")}
               </p>
             )}
-            <p className="mt-8 text-lg leading-8 text-white/68">{description}</p>
+            <p className="mt-8 text-lg leading-8 text-white/70">{description}</p>
             <div className="mt-8 flex flex-wrap gap-3">
               {dish.vegetarian ? (
                 <span className="rounded-full border border-[#c68a3b]/35 px-4 py-2 text-sm"><Leaf className="mr-2 inline" size={16} />{L("Vegetarisch", "Vegetarian")}</span>
@@ -61,17 +61,17 @@ export function DishPage({ dish, category, related, locale }: { dish: Dish; cate
               ) : null}
             </div>
             {dish.allergens.length > 0 && (
-              <p className="mt-6 text-sm text-white/60">
+              <p className="mt-6 text-sm text-white/70">
                 {L("Allergene (Codes wie auf der Speisekarte):", "Allergens (codes as listed on the menu):")}{" "}
                 <span className="text-white/85">{dish.allergens.join(", ")}</span>
               </p>
             )}
             {dish.allergens.length === 0 && (
-              <p className="mt-6 text-sm text-white/60">
+              <p className="mt-6 text-sm text-white/70">
                 {L("Allergene & Zusatzstoffe: Bitte fragen Sie unser Team.", "Allergens & additives: please ask our team.")}
               </p>
             )}
-            <p className="mt-3 text-sm text-white/50">
+            <p className="mt-3 text-sm text-white/70">
               {L("Bei Allergien oder Unverträglichkeiten fragen Sie bitte unser Team, bevor Sie bestellen.", "If you have an allergy or intolerance, please ask our team before ordering.")}
             </p>
 
@@ -93,7 +93,7 @@ export function DishPage({ dish, category, related, locale }: { dish: Dish; cate
 
             <div className="mt-12 border-t border-[#c68a3b]/30 pt-9">
               <h2 className="font-display text-3xl">{L("Dieses Gericht probieren?", "Want to try this dish?")}</h2>
-              <p className="mt-2 text-white/55">
+              <p className="mt-2 text-white/70">
                 {L("Das Gericht wird nicht vorbestellt. Wir reservieren ausschließlich Ihren Termin.", "The dish is not pre-ordered; we reserve your booking only.")}
               </p>
               <div className="mt-6 flex flex-wrap gap-4">

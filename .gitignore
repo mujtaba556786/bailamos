@@ -53,3 +53,4 @@ marketing/*.png
 
 # Local exports (menu spreadsheets, prompts); not part of the site
 /exports/
+media-originals/

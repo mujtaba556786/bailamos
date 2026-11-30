@@ -41,7 +41,7 @@
         },
         "source": "Bailamos",
         "url": "https://www.instagram.com/bailamos_waldcafe/",
-        "image": "/restaurant/bar-interior.jpg"
+        "image": "/restaurant/bar-interior.webp"
       },
       {
         "label": {
@@ -50,7 +50,7 @@
         },
         "source": "Bailamos",
         "url": "https://www.instagram.com/bailamos_waldcafe/",
-        "image": "/restaurant/terrace-exterior.jpg"
+        "image": "/restaurant/terrace-exterior.webp"
       },
       {
         "label": {
@@ -59,7 +59,7 @@
         },
         "source": "Bailamos",
         "url": "https://www.instagram.com/bailamos_waldcafe/",
-        "image": "/restaurant/wall-lamp.jpg"
+        "image": "/restaurant/wall-lamp.webp"
       },
       {
         "label": {
@@ -68,7 +68,7 @@
         },
         "source": "Bailamos",
         "url": "https://www.instagram.com/bailamos_waldcafe/",
-        "image": "/gallery-ai/gallery-ai-02.jpg"
+        "image": "/gallery-ai/gallery-ai-02.webp"
       },
       {
         "label": {
@@ -77,7 +77,7 @@
         },
         "source": "Bailamos",
         "url": "https://www.instagram.com/bailamos_waldcafe/",
-        "image": "/gallery-ai/gallery-ai-03.jpg"
+        "image": "/gallery-ai/gallery-ai-03.webp"
       },
       {
         "label": {
@@ -86,7 +86,7 @@
         },
         "source": "Bailamos",
         "url": "https://www.instagram.com/bailamos_waldcafe/",
-        "image": "/gallery-ai/gallery-ai-04.jpg"
+        "image": "/gallery-ai/gallery-ai-04.webp"
       },
       {
         "label": {
@@ -95,7 +95,7 @@
         },
         "source": "Bailamos",
         "url": "https://www.instagram.com/bailamos_waldcafe/",
-        "image": "/gallery-ai/gallery-ai-05.jpg"
+        "image": "/gallery-ai/gallery-ai-05.webp"
       },
       {
         "label": {
@@ -104,7 +104,7 @@
         },
         "source": "Bailamos",
         "url": "https://www.instagram.com/bailamos_waldcafe/",
-        "image": "/gallery-ai/gallery-ai-06.jpg"
+        "image": "/gallery-ai/gallery-ai-06.webp"
       },
       {
         "label": {
@@ -113,7 +113,7 @@
         },
         "source": "Bailamos",
         "url": "https://www.instagram.com/bailamos_waldcafe/",
-        "image": "/gallery-ai/gallery-ai-07.jpg"
+        "image": "/gallery-ai/gallery-ai-07.webp"
       }
     ]
   },
@@ -148,7 +148,7 @@
       },
       "date": "2026-11-25",
       "time": "17:00",
-      "image": "/restaurant/terrace-exterior.jpg",
+      "image": "/restaurant/terrace-exterior.webp",
       "featured": true,
       "published": true
     },
