@@ -38,7 +38,7 @@ export const WELCOME_SLIDE: HeroSlide = {
   hasBakedText: false,
   alt: { de: "Die Bar im Bailamos am Abend", en: "The bar at Bailamos in the evening" },
   badge: { de: "Willkommen", en: "Welcome" },
-  headline: { de: "Eine Nacht, die bleibt.", en: "A night to remember." },
+  headline: { de: "Mexikanische Lebensfreude mitten im Grünen.", en: "Mexican joy of life in the middle of the greenery." },
   subline: {
     de: "Feuer, frische Aromen und Cocktails mit Charakter. Für lange Gespräche, große Momente und alles dazwischen.",
     en: "Fire, fresh flavours and cocktails with character. For long conversations, big moments and everything in between.",

@@ -46,7 +46,7 @@ export async function POST(request: Request) {
       const guest = {id,reference:String(result.reservation.shortCode),name:b.customer.name,email:b.customer.email,date:b.date,time:b.time,guests:b.guestCount};
       await sendReservationMail(env,'request',{...guest,cancelUrl:getSiteUrl(`/reservierungen/${id}/stornieren?token=${result.cancellationToken}`).toString()});
       await sendReservationMail(env,'owner',{...guest,phone:b.customer.phone});
-      await sendTelegramAlert(env,{id,reference:guest.reference,name:b.customer.name,phone:b.customer.phone,date:b.date,time:b.time,guests:b.guestCount});
+      await sendTelegramAlert(env,{id,reference:guest.reference,date:b.date,time:b.time,guests:b.guestCount});
     }
     return result;
   });

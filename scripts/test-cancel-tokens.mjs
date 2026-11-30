@@ -59,7 +59,7 @@ test("an old plain token for a past booking is refused and left as it is", async
 
 test("cancelling through an old link works and upgrades the token", async () => {
   const db = await database();
-  await insert(db, "r4", "2026-11-25", "old-plain-4");
+  await insert(db, "r4", "2026-12-15", "old-plain-4");
   const result = await cancelBooking(db, "r4", "old-plain-4");
   assert.equal(result.status, "cancelled");
   assert.match(await stored(db, "r4"), /^sha256:/);

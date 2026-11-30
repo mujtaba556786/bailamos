@@ -1,4 +1,5 @@
 "use client";
+import { shrinkImage } from "../lib/shrink-image";
 import { useEffect,useState } from 'react';
 import { Download,ImagePlus,Loader2,Plus,Save,Send,Clapperboard,Copy,CheckCircle2,Play,ExternalLink,Link2 } from 'lucide-react';
 import { channels,type Campaign,type SavedCampaign } from '../lib/marketing-campaign';
@@ -22,7 +23,7 @@ export function AdminMarketingStudio({adminKey}:{adminKey:string}){
  function edit(change:Partial<Campaign>){setCampaign(previous=>previous?{...previous,...change,approved:false}:previous);setDirty(true);setPoster(null);setNotice('')}
  function choose(item?:SavedCampaign){if(dirty&&!window.confirm('Ungespeicherte Änderungen verwerfen?'))return;setCampaign(item?.content||fresh());setVersion(item?.version||0);setDirty(false);setPoster(null);setError('');setNotice('')}
  async function run(name:string,action:()=>Promise<void>){setBusy(name);setError('');setNotice('');try{await action()}catch(e){setError((e as Error).message)}finally{setBusy('')}}
- async function upload(file:Blob){const result=await api('/api/admin/media',{method:'POST',headers:{'content-type':file.type},body:file});return result.url as string}
+ async function upload(file:Blob){const image=await shrinkImage(file);const result=await api('/api/admin/media',{method:'POST',headers:{'content-type':image.type},body:image});return result.url as string}
  async function save(){if(!campaign)return;await run('save',async()=>{const result=await api('/api/admin/campaigns',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify({content:campaign,version})});setCampaign(result.content);setVersion(result.version);setSaved(previous=>[result,...previous.filter(item=>item.content.id!==result.content.id)]);setDirty(false);setNotice('Kampagne gespeichert. Es wurde nichts auf Social Media veröffentlicht.')})}
  async function connectYoutube(){await run('youtube-connect',async()=>{const result=await api('/api/admin/social/youtube',{method:'POST'});window.location.assign(result.authorizationUrl)})}
  async function connectTiktok(){await run('tiktok-connect',async()=>{const result=await api('/api/admin/social/tiktok',{method:'POST'});window.location.assign(result.authorizationUrl)})}

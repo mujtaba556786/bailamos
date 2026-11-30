@@ -1,6 +1,7 @@
 // Posts a new booking request to a Telegram group, with a button that opens it in the admin.
 export type TelegramEnv = { TELEGRAM_BOT_TOKEN?: string; TELEGRAM_CHAT_ID?: string };
-export type BookingAlert = { id: string; reference?: string; name: string; phone: string; date: string; time: string; guests: number };
+// Only non-identifying facts go to Telegram (no name, no phone): staff open the admin for the guest's details.
+export type BookingAlert = { id: string; reference?: string; date: string; time: string; guests: number };
 const SITE_URL = 'https://bailamos-waldcafe.de';
 
 export async function sendTelegramAlert(env: TelegramEnv, booking: BookingAlert) {
@@ -10,8 +11,6 @@ export async function sendTelegramAlert(env: TelegramEnv, booking: BookingAlert)
   const text = [
     'Neue Reservierungsanfrage',
     `${day}.${month}.${year} · ${booking.time} Uhr · ${booking.guests} Gäste`,
-    booking.name,
-    booking.phone,
     booking.reference ? `Nummer: ${booking.reference}` : '',
   ].filter(Boolean).join('\n');
   try {

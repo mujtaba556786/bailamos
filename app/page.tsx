@@ -1,7 +1,8 @@
+import {upcomingPublishedEvents} from "../lib/event-schedule.ts";
 import Image from "next/image";
 import { Fragment } from "react";
 import { env } from "cloudflare:workers";
-import { ArrowRight, CalendarDays, Clock3, Flame, MapPin, Phone, Plus, Users } from "lucide-react";
+import { ArrowRight, CalendarDays, Clock3, Flame, Mail, MapPin, Phone, Plus, Users } from "lucide-react";
 import { getMarketingContent } from "../lib/marketing-content.ts";
 import { getMenuContent } from "../lib/menu-content.ts";
 import { getOperations } from "../lib/operations-config.ts";
@@ -17,9 +18,9 @@ import { NewsletterSignup } from "../components/newsletter-signup";
 import { SocialLink } from "../components/social-link";
 import { GoogleReviewsCard } from "../components/google-reviews-card";
 import { fetchGoogleReviews } from "../lib/google-reviews";
-import { dailyHoursLabel, directionsHref, telHref } from "../lib/story-info";
-import { groupedOpeningHours } from "../lib/opening-hours";
+import { StoryInfoCard } from "../components/story-info-card";
 import { visibleSocialLinks } from "../lib/social-links";
+import { MobileQuickNav } from "../components/mobile-quick-nav";
 
 // Background of "Aus unserem Alltag". Colour test: a deeper red blends better between the dark green sections.
 // Switch back to the original accent red with "#a52520".
@@ -32,7 +33,7 @@ import type {Metadata} from "next";
 import {getSeoContent} from "../lib/seo-content.ts";
 import {restaurantJsonLd} from "../lib/seo";
 import {localeAlternates} from "../lib/seo";
-import {displayPhone,faqJsonLd,homeFaq} from "../lib/guest-info";
+import {displayPhone,faqJsonLd,groupRule,homeFaq} from "../lib/guest-info";
 import {brandTitle} from "../lib/page-title";
 
 export async function generateMetadata():Promise<Metadata>{const {content}=await getSeoContent(env.DB),page=content.pages.home,title=brandTitle(page.title.de);return{title:{absolute:title},description:page.description.de,keywords:content.keywords.de.split(",").map(x=>x.trim()),alternates:localeAlternates("/","/en","de"),openGraph:{title,description:page.description.de,url:"/",locale:"de_DE",alternateLocale:["en_GB"],siteName:"Bailamos Waldcafé",images:[{url:"/restaurant/terrace-exterior.jpg",alt:"Bailamos Waldcafé Terrasse"}]}}}
@@ -43,12 +44,11 @@ export async function HomeContent({locale}:{locale:Locale}) {
   const L=(de:string,en:string)=>locale==="en"?en:de;
   const [{content:savedMarketing},{content:menu},{config:operations},{content:seo}]=await Promise.all([getMarketingContent(env.DB),getMenuContent(env.DB),getOperations(env.DB),getSeoContent(env.DB)]),restaurant=operations.restaurant;
   const today=berlinDate();
-  // Google reviews: server-side only, cached in memory for a few hours. Null means the slim fallback line.
+  // Google reviews: server-side only, cached in memory for a few hours. Without key, place ID or reviews the section is hidden.
   const googleReviews=await fetchGoogleReviews({apiKey:env.GOOGLE_PLACES_API_KEY,placeId:env.GOOGLE_PLACE_ID,locale});
-  const fallbackUrl=`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${restaurant.name} ${restaurant.contact.address}`)}`;
   const faq=homeFaq(restaurant,locale,today);
   // Draft events can have no date; only published, upcoming events belong on public pages.
-  const marketing={...savedMarketing,events:savedMarketing.events.filter(event=>event.published&&event.date>=today).sort((a,b)=>a.date.localeCompare(b.date))};
+  const marketing={...savedMarketing,events:upcomingPublishedEvents(savedMarketing.events,today)};
   // Short text for the carousel: the admin teaser, or the first sentence of the event text. Full details stay on the events page.
 const carouselText=(event:{teaser?:{de:string;en:string};summary:{de:string;en:string}},locale:Locale)=>{const teaser=(event.teaser?.[locale]||"").trim();if(teaser)return teaser;const first=localized(event.summary,locale).split(/(?<=[.!?])\s/)[0];return first.length>140?first.slice(0,137)+"…":first};
 const signature=menu.dishes.filter(dish=>dish.featured&&dish.available);
@@ -74,29 +74,19 @@ const signature=menu.dishes.filter(dish=>dish.featured&&dish.available);
   ];
   if(!slides.length)slides.push(slideOf(WELCOME_SLIDE));
 
-  return <><main className="overflow-hidden bg-[#09130f] text-[#f5e8d3]">
+  return <><main className="overflow-hidden bg-[#09130f] pb-20 text-[#f5e8d3] lg:pb-0">
     <StructuredData data={restaurantJsonLd(restaurant, visibleSocialLinks(marketing.social).map(([,url])=>url), seo.serviceAreas)}/>
     <StructuredData data={faqJsonLd(faq)}/>
     <SiteHeader active="Start" locale={locale}/>
+    <MobileQuickNav locale={locale}/>
     {SHOW_RENOVATION_NOTICE&&isBeforeOpening(today)&&<div role="note" className="bg-[#efc67e] px-5 py-3 text-center text-sm font-semibold leading-6 text-[#10261e] sm:px-10">{L(`Neueröffnung am ${openingDayLabel("de")}! Bis dahin zeigen KI-Vorschauen, wie Bailamos aussehen wird.`,`Grand reopening on ${openingDayLabel("en")}! Until then, AI previews show how Bailamos will look.`)} <a href={withLocale("/reservieren",locale)} className="ml-1 whitespace-nowrap underline underline-offset-4">{L("Jetzt reservieren →","Book now →")}</a></div>}
 
     <HomeCarousel slides={slides} labels={{previous:L("Vorheriges Highlight","Previous highlight"),next:L("Nächstes Highlight","Next highlight"),pause:L("Automatisches Weiterblättern anhalten","Pause slideshow"),play:L("Automatisches Weiterblättern starten","Play slideshow"),region:L("Neuigkeiten bei Bailamos","News at Bailamos"),slide:L("von","of")}}/>
 
     <section id="story" className="relative scroll-mt-24 bg-[#f4ead8] px-5 py-24 text-[#10261e] sm:px-10 lg:py-32">
       <div className="mx-auto grid max-w-7xl gap-12 lg:grid-cols-[1fr_.9fr] lg:items-center">
-        <div><p className="eyebrow">{L("Restaurant & Cocktailbar","Restaurant & cocktail bar")}</p>{/* The H1 names what and where for search engines; the big line stays the welcome. */}<h1 className="font-display mt-4 max-w-xl"><span className="block text-4xl leading-[.95] sm:text-6xl">{L("Mexikanische Küche & Cocktailbar am Waldrand.","Mexican kitchen & cocktail bar at the forest's edge.")}</span><span className="mt-4 block text-2xl leading-tight text-[#10261e]/75 sm:text-3xl">{L("Tacos, Fajitas und Cocktails in Brandenburg an der Havel. Täglich ab 12:00 Uhr geöffnet.","Tacos, sizzling fajitas and cocktails in Brandenburg an der Havel. Open daily from 12:00.")}</span></h1><p className="mt-6 max-w-xl text-lg leading-8 text-[#10261e]/65">{L("Unsere Küche verbindet das Vertraute mit dem Unerwarteten. Warme Musik, klare Drinks und Tische, die zum Bleiben einladen.","Our kitchen brings the familiar together with the unexpected. Warm music, confident drinks and tables made for staying.")}</p>
-          <ul className="mt-7 flex flex-wrap gap-x-6 gap-y-3 text-sm font-medium text-[#10261e]/80">
-            <li className="inline-flex items-center gap-2"><Clock3 size={16} aria-hidden="true" className="text-[#c68a3b]"/>{dailyHoursLabel(restaurant.openingHours,locale)??groupedOpeningHours(restaurant.openingHours,locale).map(row=>`${row.days} ${row.hours}`).join(" · ")}</li>
-            <li><a href={directionsHref(restaurant.contact.address)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-sm underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c68a3b] focus-visible:ring-offset-2 focus-visible:ring-offset-[#f4ead8]"><MapPin size={16} aria-hidden="true" className="text-[#c68a3b]"/>{restaurant.contact.address}</a></li>
-            <li><a href={telHref(restaurant.contact.phone)} className="inline-flex items-center gap-2 rounded-sm underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c68a3b] focus-visible:ring-offset-2 focus-visible:ring-offset-[#f4ead8]"><Phone size={16} aria-hidden="true" className="text-[#c68a3b]"/>{displayPhone(restaurant.contact.phone)}</a></li>
-          </ul>
-          {today.slice(5,7)==="12"&&<p className="mt-3 text-sm text-[#10261e]/65">{L("24./25.12. geschlossen","Closed 24–25 Dec")}</p>}
-          <div className="mt-8 flex flex-wrap gap-3">
-            <a href={withLocale("/reservieren",locale)} className="button-primary">{L("Tisch reservieren","Book a table")} <ArrowRight size={17} aria-hidden="true"/></a>
-            <a href={withLocale("/menu",locale)} className="inline-flex min-h-[3.25rem] items-center justify-center rounded-full border border-[#10261e]/30 px-6 text-sm font-semibold text-[#10261e] transition hover:bg-[#10261e] hover:text-[#f8edda] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c68a3b] focus-visible:ring-offset-2 focus-visible:ring-offset-[#f4ead8]">{L("Speisekarte ansehen","View menu")}</a>
-          </div>
-        </div>
-        <GoogleReviewsCard summary={googleReviews} fallbackUrl={fallbackUrl} locale={locale}/>
+        <div><p className="eyebrow">{L("Restaurant & Cocktailbar","Restaurant & cocktail bar")}</p>{/* The H1 names what and where for search engines; the big line stays the welcome. */}<h1 className="font-display mt-4 max-w-xl"><span className="block text-4xl leading-[.95] sm:text-6xl">{L("Mexikanische Küche & Cocktailbar am Waldrand.","Mexican kitchen & cocktail bar at the forest's edge.")}</span><span className="mt-4 block text-2xl leading-tight text-[#10261e]/75 sm:text-3xl">{L("Tacos, Fajitas und Cocktails in Brandenburg an der Havel. Täglich ab 12:00 Uhr geöffnet.","Tacos, sizzling fajitas and cocktails in Brandenburg an der Havel. Open daily from 12:00.")}</span></h1><p className="mt-6 max-w-xl text-lg leading-8 text-[#10261e]/65">{L("Unsere Küche verbindet das Vertraute mit dem Unerwarteten. Warme Musik, klare Drinks und Tische, die zum Bleiben einladen.","Our kitchen brings the familiar together with the unexpected. Warm music, confident drinks and tables made for staying.")}</p></div>
+        <StoryInfoCard restaurant={restaurant} locale={locale}/>
       </div>
       <div className="mx-auto mt-14 grid max-w-7xl gap-4 md:grid-cols-[1.25fr_.75fr]">
         {storyRow1.map((tile,index)=><figure key={tile.id} className={`relative m-0 overflow-hidden rounded-[2rem] ${index===0?"aspect-[16/10]":"min-h-72"}`}><Image src={tile.image} fill sizes={index===0?"(min-width:768px) 62vw, 100vw":"(min-width:768px) 38vw, 100vw"} alt={localized(tile.title,locale)} className="object-cover"/><figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/55 to-transparent px-7 pb-7 pt-24 text-white"><span className="font-display text-3xl">{localized(tile.title,locale)}</span>{localized(tile.text,locale)&&<span className="mt-1 block text-sm text-white/90">{localized(tile.text,locale)}</span>}</figcaption></figure>)}
@@ -114,26 +104,27 @@ const signature=menu.dishes.filter(dish=>dish.featured&&dish.available);
       </a>)}</div>
     </div></section>}
 
+    {googleReviews&&googleReviews.reviews.length>0&&<section aria-labelledby="google-reviews" className="bg-[#f4ead8] px-5 py-20 sm:px-10"><div className="mx-auto max-w-3xl">
+      <p className="eyebrow text-center">{L("Das sagen unsere Gäste","What our guests say")}</p><h2 id="google-reviews" className="font-display mt-3 text-center text-4xl text-[#10261e] sm:text-5xl">{L("Bewertungen auf Google","Reviews on Google")}</h2>
+      <div className="mt-10"><GoogleReviewsCard summary={googleReviews} fallbackUrl={googleReviews.mapsUrl} locale={locale}/></div>
+    </div></section>}
+
     {marketing.events.length>0&&<section className="bg-[#09130f] px-5 py-24 sm:px-10"><div className="mx-auto max-w-7xl"><div className="flex flex-wrap items-end justify-between gap-5"><div><p className="eyebrow">{L("Aktuell bei Bailamos","Now at Bailamos")}</p><h2 className="font-display mt-3 text-5xl">{L("Abende mit Charakter.","Evenings with character.")}</h2></div><a href={withLocale("/events",locale)} className="button-glass">{L("Alle Events","All events")} <ArrowRight size={17}/></a></div><div className="mt-10 grid gap-5 md:grid-cols-2">{marketing.events.map(event=><a href={withLocale("/events",locale)} key={event.id} className="group overflow-hidden rounded-[1.5rem] border border-white/10 bg-white/5"><div className="relative aspect-[16/8] overflow-hidden"><Image src={event.image} alt={localized(event.title,locale)} fill sizes="(min-width:768px) 50vw, 100vw" className="object-cover transition duration-700 group-hover:scale-105"/><div className="absolute inset-0 bg-gradient-to-t from-[#09130f]/80 to-transparent"/></div><div className="p-6"><p className="text-xs font-bold uppercase tracking-[.15em] text-[#efc67e]">{eventDate(event.date,event.time)}</p><h3 className="font-display mt-3 text-3xl">{localized(event.title,locale)}</h3><p className="mt-3 leading-6 text-sm text-white/60">{localized(event.summary,locale)}</p></div></a>)}</div></div></section>}
 
-    <section id="newsletter" className="scroll-mt-24 bg-[#10261e] px-5 py-20 text-white sm:px-10"><div className="mx-auto max-w-2xl text-center"><p className="eyebrow">{L("Newsletter","Newsletter")}</p><h2 className="font-display mt-3 text-4xl">{L("Keine Veranstaltung verpassen","Never miss an event")}</h2><p className="mt-4 text-white/65">{L("Wir schreiben nur, wenn es etwas Neues gibt. Abmelden geht jederzeit.","We only write when there is something new. You can unsubscribe at any time.")}</p><div className="mt-8 text-left"><NewsletterSignup lang={locale}/></div></div></section>
+    {/* Groups and private celebrations: only facts from the operations config (group rule, phone, email). */}
+    <section id="feiern" className="scroll-mt-24 bg-[#f4ead8] px-5 py-20 text-[#10261e] sm:px-10"><div className="mx-auto max-w-3xl text-center">
+      <p className="eyebrow">{L("Gruppen & private Feiern","Groups & private celebrations")}</p>
+      <h2 className="font-display mt-3 text-4xl sm:text-5xl">{L("Feiern Sie mit uns.","Celebrate with us.")}</h2>
+      <p className="mx-auto mt-5 max-w-2xl leading-7 text-[#10261e]/70">{groupRule(restaurant,locale)}</p>
+      <div className="mt-8 flex flex-wrap justify-center gap-3">
+        <a href={`tel:${restaurant.contact.phone.replace(/\s+/g,"")}`} className="button-primary"><Phone size={17} aria-hidden="true"/>{L("Anrufen","Call")} · {displayPhone(restaurant.contact.phone)}</a>
+        <a href={`mailto:${restaurant.contact.email}`} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[#10261e]/25 px-5 font-semibold"><Mail size={17} aria-hidden="true"/>{L("Per E-Mail anfragen","Ask by email")}</a>
+      </div>
+    </div></section>
+
     <section id="atmosphere" className="scroll-mt-24 overflow-hidden px-5 py-24 sm:px-10" style={{backgroundColor:ATMOSPHERE_BG}}><div className="mx-auto max-w-7xl"><div className="flex flex-wrap items-end justify-between gap-6"><div><p className="text-xs font-semibold uppercase tracking-[.22em] text-[#f4c878]">{marketing.social.tiktok.handle}</p><h2 className="font-display mt-3 text-5xl text-[#fff4e3]">{L("Einblicke ins Bailamos","Inside Bailamos")}</h2></div><div className="flex flex-wrap gap-3">{visibleSocialLinks(marketing.social).map(([name,url])=><SocialLink key={name} name={name} href={url} variant="outline"/>)}</div></div>{/* Photos come from the admin: Website-Inhalte → Galerie & Videos. The title is the alt text and caption. */}<div className="story-rail -mx-5 mt-10 flex snap-x snap-mandatory scroll-px-5 gap-5 overflow-x-auto px-5 pb-4 sm:mx-0 sm:scroll-px-0 sm:px-0">{/* Videos from the same admin list, in their saved order. Muted with controls: nothing plays with sound by itself. A missing English title falls back to German. */}{marketing.demoMedia.videos.map((video,index)=><figure key={`video-${index}-${video.url}`} className="m-0 w-[72vw] max-w-[17rem] shrink-0 snap-start sm:w-64"><div className="overflow-hidden rounded-[1.75rem] shadow-[0_18px_40px_-18px_rgba(0,0,0,.6)] ring-1 ring-[#f4c878]/40"><video src={video.url} poster={video.poster||undefined} controls muted playsInline preload="metadata" aria-label={localized(video.title,locale)} className="aspect-[4/5] w-full bg-[#09130f] object-cover"/></div><figcaption className="mt-3 line-clamp-2 text-sm text-[#fff4e3]/85">{localized(video.title,locale)}</figcaption></figure>)}{marketing.demoMedia.gallery.map((item)=><a href={item.url} target="_blank" rel="noopener noreferrer" key={item.image+item.label.de} className="group w-[72vw] max-w-[17rem] shrink-0 snap-start rounded-[1.75rem] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f4c878] focus-visible:ring-offset-4 focus-visible:ring-offset-[#8f1f1b] sm:w-64"><div className="relative overflow-hidden rounded-[1.75rem] shadow-[0_18px_40px_-18px_rgba(0,0,0,.6)] ring-1 ring-[#f4c878]/40"><div className="relative aspect-[4/5] w-full"><Image src={item.image} alt={localized(item.label,locale)} fill sizes="(min-width:640px) 16rem, 72vw" className="object-cover transition duration-500 group-hover:scale-105"/></div>{item.isAiGenerated&&<span className="absolute left-3 top-3 rounded-full bg-[#09130f]/80 px-3 py-1 text-xs font-semibold text-[#efc67e] backdrop-blur">{L("KI-Vorschau","AI preview")}</span>}</div><p className="mt-3 line-clamp-2 text-sm text-[#fff4e3]/85">{localized(item.label,locale)}</p></a>)}</div></div></section>
 
-    <section id="reservieren" className="relative isolate scroll-mt-24 overflow-hidden px-5 py-24 sm:px-10 lg:py-32">
-      <Image src="/samples/terrace-evening.webp" fill sizes="100vw" alt="" className="-z-10 object-cover"/>
-      <div className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgba(5,13,10,.94)_0%,rgba(5,13,10,.8)_45%,rgba(5,13,10,.45)_100%)]"/>
-      <div className="mx-auto grid max-w-7xl gap-12 lg:grid-cols-[1fr_.9fr] lg:items-center">
-        <div><p className="eyebrow">{L("Online reservieren","Book online")}</p><h2 className="font-display mt-4 max-w-xl text-5xl leading-[.92] sm:text-7xl">{L("Tacos, Fajitas, Cocktails – Ihr Tisch am Waldrand.","Tacos, fajitas, cocktails – your table at the forest's edge.")}</h2><p className="mt-6 max-w-lg text-lg leading-8 text-white/70">{L("Wählen Sie Datum und Gästezahl und sehen Sie die freien Zeiten. Ihren Tisch weisen wir Ihnen im Restaurant zu.","Choose a date and party size to see the free times. We assign your table at the restaurant.")}</p><p className="mt-6 flex items-center gap-2 text-sm text-white/55"><Clock3 size={16} className="text-[#efc67e]"/>{L("Größere Gruppen bitte direkt anfragen.","Larger groups please contact us directly.")} {restaurant.contact.phone}</p></div>
-        {isBeforeOpening(today)&&<p className="mb-4 rounded-xl bg-[#efc67e] px-4 py-3 text-sm font-semibold text-[#10261e]">{L(`Wir eröffnen am ${openingDayLabel("de")} – buchen Sie jetzt Ihren ersten Abend.`,`We open on ${openingDayLabel("en")} – book your first evening now.`)}</p>}
-        <form action={withLocale("/reservieren",locale)} method="get" className="rounded-[1.75rem] border border-white/15 bg-[#0a1812]/85 p-6 backdrop-blur-md sm:p-8">
-          <div className="grid gap-5 sm:grid-cols-2">
-            <label className="grid gap-2 text-sm font-medium text-white/80"><span className="flex items-center gap-2"><CalendarDays size={16} className="text-[#efc67e]"/>{L("Datum","Date")}</span><input type="date" name="date" min={firstBookableDay(today)} defaultValue={firstBookableDay(today)} required className="min-h-13 rounded-xl border border-white/15 bg-white/5 px-4 text-base text-[#f5e8d3] [color-scheme:dark]"/></label>
-            <label className="grid gap-2 text-sm font-medium text-white/80"><span className="flex items-center gap-2"><Users size={16} className="text-[#efc67e]"/>{L("Gäste","Guests")}</span><select name="guests" defaultValue="2" className="min-h-13 rounded-xl border border-white/15 bg-[#0a1812] px-4 text-base text-[#f5e8d3]">{/* Same limit as the booking form ("Größte Gruppe im Online-Formular" in the admin). */}{Array.from({length:restaurant.reservation.guestSelectLimit},(_,i)=>i+1).map(n=><option key={n} value={n}>{n} {n===1?L("Person","person"):L("Personen","people")}</option>)}</select></label>
-          </div>
-          <button type="submit" className="button-primary mt-7 w-full justify-between">{L("Verfügbarkeit prüfen","Check availability")} <ArrowRight size={18}/></button>
-        </form>
-      </div>
-    </section>
+    <section id="newsletter" className="scroll-mt-24 bg-[#10261e] px-5 py-20 text-white sm:px-10"><div className="mx-auto max-w-2xl text-center"><p className="eyebrow">{L("Newsletter","Newsletter")}</p><h2 className="font-display mt-3 text-4xl">{L("Keine Veranstaltung verpassen","Never miss an event")}</h2><p className="mt-4 text-white/65">{L("Wir schreiben nur, wenn es etwas Neues gibt. Abmelden geht jederzeit.","We only write when there is something new. You can unsubscribe at any time.")}</p><div className="mt-8 text-left"><NewsletterSignup lang={locale}/></div></div></section>
 
     {/* FAQ: native <details> accordion (keyboard and screen reader friendly, no JavaScript). Items come from homeFaq(). */}
     <section id="faq" aria-labelledby="faq-title" className="scroll-mt-24 bg-[#09130f] px-5 py-20 sm:px-10"><div className="mx-auto max-w-3xl">
@@ -152,6 +143,22 @@ const signature=menu.dishes.filter(dish=>dish.featured&&dish.available);
         <div><p className="eyebrow">{L("Anfahrt","Getting here")}</p><p className="mt-3 leading-7 text-white/65">{L("Im Wald an der Anton-Saefkow-Allee, am Rand von Brandenburg an der Havel. Google Maps führt Sie direkt zu uns.","In the forest on Anton-Saefkow-Allee, at the edge of Brandenburg an der Havel. Google Maps will take you right to us.")}</p><a href="https://www.google.com/maps/place/Bailamos+waldcafe,+Anton-Saefkow-Allee+2A,+14772+Brandenburg+an+der+Havel/data=!4m2!3m1!1s0x47a8c7c09f4c78a7:0x872b91c99ffea206" target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-[#efc67e] underline underline-offset-4">{L("In Google Maps öffnen","Open in Google Maps")}</a></div>
         <div><p className="eyebrow">{L("Parken","Parking")}</p><p className="mt-3 leading-7 text-white/65">{L("Parkplätze direkt am Haus.","Parking available on site.")}</p></div>
         <div><p className="eyebrow">{L("Mit der Straßenbahn","By tram")}</p><p className="mt-3 leading-7 text-white/65">{L("Haltestelle „Brandenburg, Waldcafé Görden“.","Stop “Brandenburg, Waldcafé Görden”.")}</p></div>
+      </div>
+    </section>
+
+    <section id="reservieren" className="relative isolate scroll-mt-24 overflow-hidden px-5 py-24 sm:px-10 lg:py-32">
+      <Image src="/samples/terrace-evening.webp" fill sizes="100vw" alt="" className="-z-10 object-cover"/>
+      <div className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgba(5,13,10,.94)_0%,rgba(5,13,10,.8)_45%,rgba(5,13,10,.45)_100%)]"/>
+      <div className="mx-auto grid max-w-7xl gap-12 lg:grid-cols-[1fr_.9fr] lg:items-center">
+        <div><p className="eyebrow">{L("Online reservieren","Book online")}</p><h2 className="font-display mt-4 max-w-xl text-5xl leading-[.92] sm:text-7xl">{L("Tacos, Fajitas, Cocktails – Ihr Tisch am Waldrand.","Tacos, fajitas, cocktails – your table at the forest's edge.")}</h2><p className="mt-6 max-w-lg text-lg leading-8 text-white/70">{L("Wählen Sie Datum und Gästezahl und sehen Sie die freien Zeiten. Ihren Tisch weisen wir Ihnen im Restaurant zu.","Choose a date and party size to see the free times. We assign your table at the restaurant.")}</p><p className="mt-6 flex items-center gap-2 text-sm text-white/55"><Clock3 size={16} className="text-[#efc67e]"/>{L("Größere Gruppen bitte direkt anfragen.","Larger groups please contact us directly.")} {restaurant.contact.phone}</p></div>
+        {isBeforeOpening(today)&&<p className="mb-4 rounded-xl bg-[#efc67e] px-4 py-3 text-sm font-semibold text-[#10261e]">{L(`Wir eröffnen am ${openingDayLabel("de")} – buchen Sie jetzt Ihren ersten Abend.`,`We open on ${openingDayLabel("en")} – book your first evening now.`)}</p>}
+        <form action={withLocale("/reservieren",locale)} method="get" className="rounded-[1.75rem] border border-white/15 bg-[#0a1812]/85 p-6 backdrop-blur-md sm:p-8">
+          <div className="grid gap-5 sm:grid-cols-2">
+            <label className="grid gap-2 text-sm font-medium text-white/80"><span className="flex items-center gap-2"><CalendarDays size={16} className="text-[#efc67e]"/>{L("Datum","Date")}</span><input type="date" name="date" min={firstBookableDay(today)} defaultValue={firstBookableDay(today)} required className="min-h-13 rounded-xl border border-white/15 bg-white/5 px-4 text-base text-[#f5e8d3] [color-scheme:dark]"/></label>
+            <label className="grid gap-2 text-sm font-medium text-white/80"><span className="flex items-center gap-2"><Users size={16} className="text-[#efc67e]"/>{L("Gäste","Guests")}</span><select name="guests" defaultValue="2" className="min-h-13 rounded-xl border border-white/15 bg-[#0a1812] px-4 text-base text-[#f5e8d3]">{/* Same limit as the booking form ("Größte Gruppe im Online-Formular" in the admin). */}{Array.from({length:restaurant.reservation.guestSelectLimit},(_,i)=>i+1).map(n=><option key={n} value={n}>{n} {n===1?L("Person","person"):L("Personen","people")}</option>)}</select></label>
+          </div>
+          <button type="submit" className="button-primary mt-7 w-full justify-between">{L("Verfügbarkeit prüfen","Check availability")} <ArrowRight size={18}/></button>
+        </form>
       </div>
     </section>
   </main>

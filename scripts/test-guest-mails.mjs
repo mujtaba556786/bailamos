@@ -136,6 +136,17 @@ test("a failed mail is logged in the history and 'Erneut senden' works, for the 
   assert.equal((await POST(admin("POST", "/api/admin/reservations", { id: "missing", action: "resend-mail" }))).status, 404);
 });
 
+test("a booking whose contact data was cleared (3-month limit) changes status without any mail", async () => {
+  const db = await freshDb(), { reservation } = await book(db);
+  await db.prepare("UPDATE reservations SET customer_name='Anonymisiert', customer_phone='', customer_email='' WHERE id=?").bind(reservation.id).run();
+  assert.equal((await patch(reservation.id, "declined", 0, { reason: "x" })).status, 200);
+  assert.equal(globalThis.__mails.length, 0);
+  assert.deepEqual(mailEvents(await events(reservation.id)), []);
+  const resend = await POST(admin("POST", "/api/admin/reservations", { id: reservation.id, action: "resend-mail" }));
+  assert.equal(resend.status, 409);
+  assert.equal(globalThis.__mails.length, 0);
+});
+
 test("status endpoints need the admin key; the reason is limited to 500 characters", async () => {
   const db = await freshDb(), { reservation } = await book(db);
   assert.equal((await patch(reservation.id, "declined", 0, {}).then(() => PATCH(admin("PATCH", "/api/admin/reservations", { id: reservation.id, status: "cancelled", version: 1 }, "wrong")))).status, 401);

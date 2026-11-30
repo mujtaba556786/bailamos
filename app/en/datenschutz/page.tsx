@@ -58,22 +58,40 @@ export default async function PrivacyPolicy() {
           <p>Your data will not be shared with third parties, except:</p>
           <ul className="list-inside list-disc space-y-2">
             <li>To hosting providers (Cloudflare) for website operation</li>
+            <li>To Telegram, to notify staff of online reservation requests (see section 5)</li>
+            <li>To IONOS for sending email</li>
             <li>To Google Analytics (with anonymization)</li>
             <li>If legally required</li>
           </ul>
         </section>
 
         <section className="space-y-4 text-gray-700">
-          <h2 className="text-xl font-semibold">5. Storage Duration</h2>
+          <h2 className="text-xl font-semibold">5. Online Reservation Requests</h2>
           <p>
-            Reservation data: 6 months after the reservation date<br />
+            If you request a reservation online, we store your name, phone number, email address, date, time and number of
+            guests. Our staff receive a notification in the messenger Telegram with date, time, number of guests and reservation
+            number. Name and phone number are not sent to Telegram; staff see them in the admin area. We process the request in our admin area and confirm or decline it. A reservation is
+            binding once we have confirmed it. You receive an email; the personal link in it lets you view or cancel your request.
+          </p>
+          <p>
+            <strong>Legal basis:</strong> Art. 6(1)(b) GDPR (steps prior to a contract, or performance of the contract).<br />
+            <strong>Recipients:</strong> Telegram for staff notifications; IONOS for sending email; Cloudflare for hosting.
+            Telegram may process data outside the EU.<br />
+            <strong>Storage period:</strong> 3 months after the reservation date
+          </p>
+        </section>
+
+        <section className="space-y-4 text-gray-700">
+          <h2 className="text-xl font-semibold">6. Storage Duration</h2>
+          <p>
+            Reservation data: 3 months after the reservation date. After that, name, phone number, email address and notes are deleted; only date, time and number of guests are kept, without any personal reference, for our statistics.<br />
             Contact inquiries: 6 months<br />
             Website analytics: 14 months
           </p>
         </section>
 
         <section className="space-y-4 text-gray-700">
-          <h2 className="text-xl font-semibold">6. Your Rights</h2>
+          <h2 className="text-xl font-semibold">7. Your Rights</h2>
           <p>You have the right to:</p>
           <ul className="list-inside list-disc space-y-2">
             <li><strong>Access:</strong> Know what data we store about you</li>
@@ -89,20 +107,21 @@ export default async function PrivacyPolicy() {
         </section>
 
         <section className="space-y-4 text-gray-700">
-          <h2 className="text-xl font-semibold">7. Complaint</h2>
+          <h2 className="text-xl font-semibold">8. Complaint</h2>
           <p>
             You have the right to lodge a complaint with the competent data protection authority:
             <br />
-            <strong>State Data Protection Officer of Brandenburg</strong>
+            <strong>Brandenburg Commissioner for Data Protection and Access to Information</strong> (Die Landesbeauftragte für den Datenschutz und für das Recht auf Akteneinsicht Brandenburg)
             <br />
-            Alte Sparkasse, Saarmunder Straße 68<br />
-            14195 Berlin<br />
-            Phone: +49 (0)30 13 888 0
+            Stahnsdorfer Damm 77<br />
+            14532 Kleinmachnow, Germany<br />
+            Phone: +49 33203 356-0<br />
+            Email: poststelle@lda.brandenburg.de
           </p>
         </section>
 
         <section className="space-y-4 text-gray-700">
-          <h2 className="text-xl font-semibold">8. SSL Encryption</h2>
+          <h2 className="text-xl font-semibold">9. SSL Encryption</h2>
           <p>
             This website uses SSL encryption (https://). Your data is transmitted encrypted.
           </p>

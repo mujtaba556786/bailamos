@@ -43,7 +43,7 @@ export function ManageReservationExperience({locale}:{locale:Locale}) {
     }
   }
 
-  return <main className="min-h-screen bg-[#0b1712] text-[#f5e8d3]"><SiteHeader active="Reservieren" />
+  return <main className="min-h-screen bg-[#0b1712] text-[#f5e8d3]"><SiteHeader active="Reservieren" locale={locale} />
     <section className="mx-auto max-w-2xl px-5 py-16 text-center sm:py-24">
       <span className="mx-auto grid h-20 w-20 place-items-center rounded-full bg-[#d6a45f] text-[#10261e]">{state === "cancelled" ? <CheckCircle2 size={36} /> : <ShieldCheck size={36} />}</span>
       <p className="eyebrow mt-8">{L("Reservierung","Reservation")} {reference?.id === id && reference.token === token ? reference.value : ""}</p>

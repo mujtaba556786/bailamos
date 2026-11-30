@@ -2,7 +2,7 @@
 // An empty link (stored as "#") means the platform is hidden on the website.
 
 export const SOCIAL_PLATFORMS = [
-  { id: "instagram", label: "Instagram", hosts: ["instagram.com"], example: "https://www.instagram.com/bailamos.waldcafe/" },
+  { id: "instagram", label: "Instagram", hosts: ["instagram.com"], example: "https://www.instagram.com/bailamos_waldcafe/" },
   { id: "facebook", label: "Facebook", hosts: ["facebook.com", "fb.com"], example: "https://www.facebook.com/…" },
   { id: "tiktok", label: "TikTok", hosts: ["tiktok.com"], example: "https://www.tiktok.com/@bailamos.waldcafe" },
   { id: "youtube", label: "YouTube", hosts: ["youtube.com", "youtu.be"], example: "https://www.youtube.com/@…" },

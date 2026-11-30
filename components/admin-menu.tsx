@@ -1,4 +1,5 @@
 "use client";
+import { shrinkImage } from "../lib/shrink-image";
 // Speisekarte admin. Holds the menu state and talks to the API; the panes live in components/admin-menu/.
 import { useEffect, useState } from "react";
 import { Languages, Loader2, Save, UtensilsCrossed } from "lucide-react";
@@ -132,7 +133,8 @@ export function AdminMenu({ adminKey }: { adminKey: string }) {
   }
 
   async function uploadMedia(file: File) {
-    const result = await request("/api/admin/media", { method: "POST", headers: { "content-type": file.type }, body: file });
+    const upload = await shrinkImage(file);
+    const result = await request("/api/admin/media", { method: "POST", headers: { "content-type": upload.type }, body: upload });
     if (result.kind !== "image") throw new Error("Bitte ein Bild auswählen.");
     return result.url as string;
   }

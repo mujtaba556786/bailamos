@@ -4,9 +4,11 @@ import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, CalendarDays, Check, Clock3, Copy, Users } from "lucide-react";
 import { SiteHeader } from "./site-header";
+import { MobileQuickNav } from "./mobile-quick-nav";
 import { NewsletterSignup } from "./newsletter-signup";
 import { addDays, berlinDate } from "../lib/booking-policy";
 import { withLocale,type Locale } from "../lib/i18n";
+import type { ReservationLimits } from "../lib/reservation-limits.ts";
 import { firstBookableDay, isBeforeOpening, openingDayLabel } from "../lib/opening-state.ts";
 
 // Show 2026-10-30 as 30.10.2026 (de) or 10/30/2026 (en) for guests.
@@ -18,7 +20,7 @@ type Result = { error?: string; tables?: { id: string }[]; times?:string[]; maxG
 const emptyDetails = { name: "", phone: "", email: "", occasion: "", dietary: "", notes: "" };
 
 // children: the server-rendered info block (address, hours, how to book). Shown below the form, hidden after sending.
-export function ReservationExperience({locale,children}:{locale:Locale;children?:React.ReactNode}) {
+export function ReservationExperience({locale,children,limits}:{locale:Locale;children?:React.ReactNode;limits:ReservationLimits}) {
   const L=(de:string,en:string)=>locale==="en"?en:de;
   const today = berlinDate();
   const [step, setStep] = useState<1 | 2 | 3>(1);
@@ -28,7 +30,7 @@ export function ReservationExperience({locale,children}:{locale:Locale;children?
   const [time, setTime] = useState("");
   const [guests, setGuests] = useState(2);
   const [nextFreeDate,setNextFreeDate]=useState("");
-  const [times,setTimes]=useState<string[]>([]),[maxGuests,setMaxGuests]=useState(4),[guestLimit,setGuestLimit]=useState(6),[groupNote,setGroupNote]=useState<{de:string;en:string}>({de:"Für Gruppen über 6 Personen schreiben Sie uns bitte per E-Mail an info@bailamos-waldcafe.de .",en:"For groups of more than 6 people, please email us at info@bailamos-waldcafe.de."}),[horizonDays,setHorizonDays]=useState(180),[slotsLoading,setSlotsLoading]=useState(true),[blockedInfo,setBlockedInfo]=useState<{reason:string;phone:string;email:string}|null>(null);
+  const [times,setTimes]=useState<string[]>([]),[maxGuests,setMaxGuests]=useState(limits.maxGuests),[guestLimit,setGuestLimit]=useState(limits.guestLimit),[groupNote,setGroupNote]=useState<{de:string;en:string}>(limits.groupNote),[horizonDays,setHorizonDays]=useState(limits.horizonDays),[slotsLoading,setSlotsLoading]=useState(true),[blockedInfo,setBlockedInfo]=useState<{reason:string;phone:string;email:string}|null>(null);
   const [details, setDetails] = useState(emptyDetails);
   const [trap, setTrap] = useState(""); // honeypot: hidden from people, bots fill it
   const [saving, setSaving] = useState(false);
@@ -93,8 +95,9 @@ export function ReservationExperience({locale,children}:{locale:Locale;children?
     setCopied(true); window.setTimeout(() => setCopied(false), 1800);
   }
 
-  return <main className="min-h-screen bg-[#0b1712] text-[#f5e8d3]">
-    <SiteHeader active="Reservieren" />
+  return <main className="min-h-screen bg-[#0b1712] pb-20 text-[#f5e8d3] lg:pb-0">
+    <SiteHeader active="Reservieren" locale={locale} />
+    <MobileQuickNav locale={locale}/>
     <div className="mx-auto max-w-7xl px-4 py-7 sm:px-8 sm:py-10 lg:px-10">
       {step < 3 && <header className="mx-auto mb-7 flex max-w-6xl items-end justify-between gap-5">
         <div><p className="eyebrow">{L("Tisch reservieren","Reserve a table")}</p><h1 className="font-display mt-2 text-4xl sm:text-5xl">{L("Ihr Abend bei Bailamos","Your evening at Bailamos")}</h1></div>

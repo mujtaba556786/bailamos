@@ -119,8 +119,8 @@
   },
   "social": {
     "instagram": {
-      "url": "https://www.instagram.com/bailamos.waldcafe/",
-      "handle": "@bailamos.waldcafe"
+      "url": "https://www.instagram.com/bailamos_waldcafe/",
+      "handle": "@bailamos_waldcafe"
     },
     "facebook": {
       "url": "https://www.facebook.com/people/Bailamos-Mexikanisches-Restaurant-Wald-Caf%C3%A9/61595073784535/",
@@ -137,33 +137,17 @@
   },
   "events": [
     {
-      "id": "bailamos-opening",
-      "title": {
-        "de": "Bailamos · Eröffnung im Waldcafé",
-        "en": "Bailamos · Opening at Waldcafé"
-      },
-      "summary": {
-        "de": "Ein neues Kapitel in Brandenburg an der Havel: Bailamos eröffnet im Waldcafé. Termin, Uhrzeit und Programm werden nach Bestätigung ergänzt.",
-        "en": "A new chapter in Brandenburg an der Havel: Bailamos is opening at Waldcafé. The date, time and programme will be added once confirmed."
-      },
-      "date": "2026-11-25",
-      "time": "17:00",
-      "image": "/restaurant/terrace-exterior.jpg",
-      "featured": true,
-      "published": true
-    },
-    {
       "id": "weihnachtszeit-2026",
       "title": {
-        "de": "Weihnachtszeit im Bailamos – den ganzen Dezember geöffnet",
-        "en": "Christmas time at Bailamos – open all December"
+        "de": "Weihnachtszeit im Bailamos",
+        "en": "Christmas season at Bailamos"
       },
       "summary": {
-        "de": "Den ganzen Dezember sind wir für Sie da! Sichern Sie sich jetzt Ihren Platz und genießen Sie die Weihnachtszeit mit Ihren Liebsten im Bailamos Waldcafé. Jeden Tag überraschen wir Sie mit einer neuen Tagesspezialität, für unsere kleinen Gäste gibt es ein eigenes Kindermenü – und auch an Heiligabend nehmen wir gerne Reservierungen entgegen. Reservierung erwünscht – telefonisch unter +49 173 86 09 300 oder per E-Mail an info@bailamos-waldcafe.de.",
-        "en": "We're open all through December! Book your table now and enjoy the Christmas season with your loved ones at Bailamos Waldcafé. Every day we surprise you with a new daily special, our little guests get their own kids' menu – and we're also taking reservations for Christmas Eve. Reservations recommended – call +49 173 86 09 300 or email info@bailamos-waldcafe.de."
+        "de": "Im Dezember gibt es bei uns an jedem Tag außer am 24. und 25. eine neue Tagesspezialität und ein eigenes Kindermenü. Am 24. und 25. Dezember bleiben wir geschlossen. Feiern Sie mit Familie, Freunden oder Kollegen – reservieren Sie online oder telefonisch unter +49 179 68 81 793.",
+        "en": "Throughout December we serve a new daily special every day except 24 and 25 December and a dedicated kids' menu. We are closed on 24 and 25 December. Celebrate with family, friends or colleagues – book online or call +49 179 68 81 793."
       },
       "date": "2026-12-01",
-      "time": "17:00",
+      "time": "12:00",
       "image": "/samples/table-spread.webp",
       "featured": true,
       "published": true
@@ -175,14 +159,15 @@
         "en": "New Year's Eve with DJ Deddy"
       },
       "summary": {
-        "de": "Feiern Sie mit uns den Jahreswechsel im Bailamos Waldcafé! DJ Deddy – Musik für jeden Geschmack – sorgt die ganze Nacht für die passende Stimmung, vom entspannten Abendessen bis zur Tanzfläche um Mitternacht. Begrenzte Plätze – Reservierung nur telefonisch unter +49 173 86 09 300 oder per E-Mail an info@bailamos-waldcafe.de (keine Online-Buchung für diesen Abend).",
-        "en": "Ring in the New Year with us at Bailamos Waldcafé! DJ Deddy – music for every taste – sets the mood all night long, from a relaxed dinner to the dance floor at midnight. Limited seats – reservations by phone at +49 173 86 09 300 or by email at info@bailamos-waldcafe.de only (no online booking for this evening)."
+        "de": "Feiern Sie mit uns den Jahreswechsel im Bailamos Waldcafé! DJ Deddy – Musik für jeden Geschmack – sorgt die ganze Nacht für die passende Stimmung, vom entspannten Abendessen bis zur Tanzfläche um Mitternacht. Begrenzte Plätze – Reservierung nur telefonisch unter +49 179 68 81 793 oder per E-Mail an info@bailamos-waldcafe.de (keine Online-Buchung für diesen Abend).",
+        "en": "Ring in the New Year with us at Bailamos Waldcafé! DJ Deddy – music for every taste – sets the mood all night long, from a relaxed dinner to the dance floor at midnight. Limited seats – reservations by phone at +49 179 68 81 793 or by email at info@bailamos-waldcafe.de only (no online booking for this evening)."
       },
       "date": "2026-12-31",
       "time": "20:00",
       "image": "/samples/cocktails-night.webp",
       "featured": true,
-      "published": true
+      "published": true,
+      "bookingMode": "contact"
     }
   ]
 }
