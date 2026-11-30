@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { env } from 'cloudflare:workers';
 import { getMarketingContent } from './lib/marketing-content.ts';
 import { openingActive } from './lib/opening.ts';
+import { resizeImage } from './lib/image-resize.ts';
 
 const securityHeaders={
   'X-Content-Type-Options':'nosniff',
@@ -30,7 +31,8 @@ const securityHeaders={
 };
 
 export async function middleware(request:NextRequest){
-  const response=await routeRequest(request);
+  // Phone-sized images via Cloudflare (lib/image-resize.ts); falls back to the original when resizing is unavailable.
+  const response=(await resizeImage(request))??await routeRequest(request);
   for(const [name,value] of Object.entries(securityHeaders))response.headers.set(name,value);
   // Only over https: on a local http preview this would rewrite every file to https and nothing would load.
   if(request.nextUrl.protocol==='https:')response.headers.set('Content-Security-Policy',`${securityHeaders['Content-Security-Policy']}; upgrade-insecure-requests`);
