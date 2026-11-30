@@ -33,6 +33,7 @@
     "test:telegram-alert": "node --test --experimental-test-coverage --test-coverage-include=lib/telegram-alert.ts scripts/test-telegram-alert.mjs",
     "test:quick-nav": "node --test --experimental-test-coverage --test-coverage-include=lib/quick-nav.ts scripts/test-quick-nav.mjs",
     "test:static-quality": "node --test scripts/test-static-quality.mjs",
+    "test:shrink-image": "node --test --experimental-test-coverage --test-coverage-include=lib/shrink-image.ts scripts/test-shrink-image.mjs",
     "test:retention": "node --import ./scripts/test-hooks/register.mjs --test --experimental-test-coverage --test-coverage-include=lib/reservation-retention.ts --test-coverage-include=lib/reservation-retention-ui.ts --test-coverage-include=app/api/admin/retention/route.ts scripts/test-reservation-retention.mjs scripts/test-retention-admin.mjs"
   },
   "dependencies": {

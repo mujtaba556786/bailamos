@@ -1,4 +1,5 @@
 "use client";
+import { shrinkImage } from "../lib/shrink-image";
 // "Website-Inhalte": sub-tabs for each part of the public site and one sticky save bar.
 // Everything lives in one content document, so "Veröffentlichen" always publishes all sub-tabs together.
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -125,8 +126,9 @@ export function AdminContent({ adminKey, onDirtyChange }: { adminKey: string; on
   async function uploadMedia(file: File, expect?: "image", purpose?: "hero") {
     setUploading(true); setError("");
     try {
-      if (purpose === "hero" && file.size > 5 * 1024 * 1024) throw new Error("Das Bild darf höchstens 5 MB groß sein.");
-      const result = await request(purpose === "hero" ? "/api/admin/media?purpose=hero" : "/api/admin/media", { method: "POST", headers: { "content-type": file.type }, body: file });
+      const upload = await shrinkImage(file);
+      if (purpose === "hero" && upload.size > 5 * 1024 * 1024) throw new Error("Das Bild darf höchstens 5 MB groß sein.");
+      const result = await request(purpose === "hero" ? "/api/admin/media?purpose=hero" : "/api/admin/media", { method: "POST", headers: { "content-type": upload.type }, body: upload });
       if (expect === "image" && result.kind !== "image") throw new Error("Bitte ein Bild (JPG, PNG oder WebP) wählen.");
       setNotice("Datei hochgeladen. Zum Übernehmen auf die Website bitte veröffentlichen.");
       return { url: result.url as string, kind: result.kind as "image" | "video" };
