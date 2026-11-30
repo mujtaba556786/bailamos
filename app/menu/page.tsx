@@ -3,6 +3,7 @@ import { env } from "cloudflare:workers";
 import { ArrowRight, Leaf, Flame as Pepper } from "lucide-react";
 import { getMenuContent } from "../../lib/menu-content.ts";
 import { SiteHeader } from "../../components/site-header";
+import { MobileQuickNav } from "../../components/mobile-quick-nav";
 import { Footer } from "../../components/footer";
 import type { Metadata } from "next";
 import { StructuredData } from "../../components/structured-data";
@@ -19,9 +20,10 @@ export async function MenuContent({locale}:{locale:Locale}){
   const {content:menu}=await getMenuContent(env.DB);
   const {content:marketing}=await getMarketingContent(env.DB),today=berlinDate();
   const upcoming=marketing.events.filter(event=>event.published&&event.date>=today).sort((a,b)=>a.date.localeCompare(b.date))[0];
-  return <><main className="min-h-screen bg-[#fff8ec] text-[#10261e]">
+  return <><main className="min-h-screen bg-[#fff8ec] pb-20 text-[#10261e] lg:pb-0">
     <StructuredData data={menuJsonLd(menu, locale)}/>
     <SiteHeader active="Speisekarte" locale={locale}/>
+    <MobileQuickNav locale={locale}/>
     <section className="border-b border-[#c68a3b]/25 px-5 py-16 text-center sm:px-10"><p className="eyebrow">{copy.eyebrow}</p><h1 className="font-display mt-3 text-6xl sm:text-7xl">{copy.title}</h1><p className="mx-auto mt-5 max-w-2xl text-[#10261e]/60">{copy.intro}</p></section>
     <p role="note" className="mx-auto mt-6 max-w-3xl px-5 text-center text-sm leading-6 text-[#10261e]/60">{locale==="en"?"The dish photos are AI-generated. We will replace them with photos of our real dishes as soon as we serve them.":"Die Fotos der Gerichte sind KI-generiert. Wir ersetzen sie durch Fotos unserer echten Gerichte, sobald wir sie servieren."}</p>
     {upcoming&&<section className="px-5 pt-10 sm:px-10"><a href={withLocale(`/events#event-${upcoming.id}`,locale)} className="mx-auto flex max-w-7xl flex-col gap-3 rounded-2xl bg-[#10261e] p-6 text-[#f5e8d3] transition hover:opacity-95 sm:flex-row sm:items-center sm:justify-between sm:p-8"><span><span className="block text-xs font-bold uppercase tracking-[.15em] text-[#efc67e]">{locale==="en"?"Upcoming event":"Kommendes Event"}</span><span className="font-display mt-2 block text-3xl">{localized(upcoming.title,locale)}</span><span className="mt-2 block text-sm text-[#f5e8d3]/70">{new Date(upcoming.date).toLocaleDateString(locale==="en"?"en-GB":"de-DE",{weekday:"long",day:"2-digit",month:"long",year:"numeric"})} · {upcoming.time}{locale==="en"?"":" Uhr"}</span></span><span className="flex items-center gap-2 text-sm font-semibold text-[#efc67e]">{locale==="en"?"Event details":"Details zum Event"} <ArrowRight size={16}/></span></a></section>}
