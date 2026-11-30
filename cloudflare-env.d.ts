@@ -17,5 +17,7 @@ declare namespace Cloudflare {
     SMTP_PASSWORD?: string;
     TELEGRAM_BOT_TOKEN?: string;
     TELEGRAM_CHAT_ID?: string;
+    GOOGLE_PLACES_API_KEY?: string;
+    GOOGLE_PLACE_ID?: string;
   }
 }

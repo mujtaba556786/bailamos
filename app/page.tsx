@@ -15,7 +15,10 @@ import { firstBookableDay, isBeforeOpening, openingDayLabel } from "../lib/openi
 import { Footer } from "../components/footer";
 import { NewsletterSignup } from "../components/newsletter-signup";
 import { SocialLink } from "../components/social-link";
-import { StoryInfoCard } from "../components/story-info-card";
+import { GoogleReviewsCard } from "../components/google-reviews-card";
+import { fetchGoogleReviews } from "../lib/google-reviews";
+import { dailyHoursLabel, directionsHref, telHref } from "../lib/story-info";
+import { groupedOpeningHours } from "../lib/opening-hours";
 import { visibleSocialLinks } from "../lib/social-links";
 
 // Background of "Aus unserem Alltag". Colour test: a deeper red blends better between the dark green sections.
@@ -29,7 +32,7 @@ import type {Metadata} from "next";
 import {getSeoContent} from "../lib/seo-content.ts";
 import {restaurantJsonLd} from "../lib/seo";
 import {localeAlternates} from "../lib/seo";
-import {faqJsonLd,homeFaq} from "../lib/guest-info";
+import {displayPhone,faqJsonLd,homeFaq} from "../lib/guest-info";
 import {brandTitle} from "../lib/page-title";
 
 export async function generateMetadata():Promise<Metadata>{const {content}=await getSeoContent(env.DB),page=content.pages.home,title=brandTitle(page.title.de);return{title:{absolute:title},description:page.description.de,keywords:content.keywords.de.split(",").map(x=>x.trim()),alternates:localeAlternates("/","/en","de"),openGraph:{title,description:page.description.de,url:"/",locale:"de_DE",alternateLocale:["en_GB"],siteName:"Bailamos Waldcafé",images:[{url:"/restaurant/terrace-exterior.jpg",alt:"Bailamos Waldcafé Terrasse"}]}}}
@@ -40,6 +43,9 @@ export async function HomeContent({locale}:{locale:Locale}) {
   const L=(de:string,en:string)=>locale==="en"?en:de;
   const [{content:savedMarketing},{content:menu},{config:operations},{content:seo}]=await Promise.all([getMarketingContent(env.DB),getMenuContent(env.DB),getOperations(env.DB),getSeoContent(env.DB)]),restaurant=operations.restaurant;
   const today=berlinDate();
+  // Google reviews: server-side only, cached in memory for a few hours. Null means the slim fallback line.
+  const googleReviews=await fetchGoogleReviews({apiKey:env.GOOGLE_PLACES_API_KEY,placeId:env.GOOGLE_PLACE_ID,locale});
+  const fallbackUrl=`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${restaurant.name} ${restaurant.contact.address}`)}`;
   const faq=homeFaq(restaurant,locale,today);
   // Draft events can have no date; only published, upcoming events belong on public pages.
   const marketing={...savedMarketing,events:savedMarketing.events.filter(event=>event.published&&event.date>=today).sort((a,b)=>a.date.localeCompare(b.date))};
@@ -78,8 +84,19 @@ const signature=menu.dishes.filter(dish=>dish.featured&&dish.available);
 
     <section id="story" className="relative scroll-mt-24 bg-[#f4ead8] px-5 py-24 text-[#10261e] sm:px-10 lg:py-32">
       <div className="mx-auto grid max-w-7xl gap-12 lg:grid-cols-[1fr_.9fr] lg:items-center">
-        <div><p className="eyebrow">{L("Restaurant & Cocktailbar","Restaurant & cocktail bar")}</p>{/* The H1 names what and where for search engines; the big line stays the welcome. */}<h1 className="font-display mt-4 max-w-xl"><span className="block text-4xl leading-[.95] sm:text-6xl">{L("Mexikanische Küche & Cocktailbar am Waldrand.","Mexican kitchen & cocktail bar at the forest's edge.")}</span><span className="mt-4 block text-2xl leading-tight text-[#10261e]/75 sm:text-3xl">{L("Tacos, Fajitas und Cocktails in Brandenburg an der Havel. Täglich ab 12:00 Uhr geöffnet.","Tacos, sizzling fajitas and cocktails in Brandenburg an der Havel. Open daily from 12:00.")}</span></h1><p className="mt-6 max-w-xl text-lg leading-8 text-[#10261e]/65">{L("Unsere Küche verbindet das Vertraute mit dem Unerwarteten. Warme Musik, klare Drinks und Tische, die zum Bleiben einladen.","Our kitchen brings the familiar together with the unexpected. Warm music, confident drinks and tables made for staying.")}</p></div>
-        <StoryInfoCard restaurant={restaurant} locale={locale}/>
+        <div><p className="eyebrow">{L("Restaurant & Cocktailbar","Restaurant & cocktail bar")}</p>{/* The H1 names what and where for search engines; the big line stays the welcome. */}<h1 className="font-display mt-4 max-w-xl"><span className="block text-4xl leading-[.95] sm:text-6xl">{L("Mexikanische Küche & Cocktailbar am Waldrand.","Mexican kitchen & cocktail bar at the forest's edge.")}</span><span className="mt-4 block text-2xl leading-tight text-[#10261e]/75 sm:text-3xl">{L("Tacos, Fajitas und Cocktails in Brandenburg an der Havel. Täglich ab 12:00 Uhr geöffnet.","Tacos, sizzling fajitas and cocktails in Brandenburg an der Havel. Open daily from 12:00.")}</span></h1><p className="mt-6 max-w-xl text-lg leading-8 text-[#10261e]/65">{L("Unsere Küche verbindet das Vertraute mit dem Unerwarteten. Warme Musik, klare Drinks und Tische, die zum Bleiben einladen.","Our kitchen brings the familiar together with the unexpected. Warm music, confident drinks and tables made for staying.")}</p>
+          <ul className="mt-7 flex flex-wrap gap-x-6 gap-y-3 text-sm font-medium text-[#10261e]/80">
+            <li className="inline-flex items-center gap-2"><Clock3 size={16} aria-hidden="true" className="text-[#c68a3b]"/>{dailyHoursLabel(restaurant.openingHours,locale)??groupedOpeningHours(restaurant.openingHours,locale).map(row=>`${row.days} ${row.hours}`).join(" · ")}</li>
+            <li><a href={directionsHref(restaurant.contact.address)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-sm underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c68a3b] focus-visible:ring-offset-2 focus-visible:ring-offset-[#f4ead8]"><MapPin size={16} aria-hidden="true" className="text-[#c68a3b]"/>{restaurant.contact.address}</a></li>
+            <li><a href={telHref(restaurant.contact.phone)} className="inline-flex items-center gap-2 rounded-sm underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c68a3b] focus-visible:ring-offset-2 focus-visible:ring-offset-[#f4ead8]"><Phone size={16} aria-hidden="true" className="text-[#c68a3b]"/>{displayPhone(restaurant.contact.phone)}</a></li>
+          </ul>
+          {today.slice(5,7)==="12"&&<p className="mt-3 text-sm text-[#10261e]/65">{L("24./25.12. geschlossen","Closed 24–25 Dec")}</p>}
+          <div className="mt-8 flex flex-wrap gap-3">
+            <a href={withLocale("/reservieren",locale)} className="button-primary">{L("Tisch reservieren","Book a table")} <ArrowRight size={17} aria-hidden="true"/></a>
+            <a href={withLocale("/menu",locale)} className="inline-flex min-h-[3.25rem] items-center justify-center rounded-full border border-[#10261e]/30 px-6 text-sm font-semibold text-[#10261e] transition hover:bg-[#10261e] hover:text-[#f8edda] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c68a3b] focus-visible:ring-offset-2 focus-visible:ring-offset-[#f4ead8]">{L("Speisekarte ansehen","View menu")}</a>
+          </div>
+        </div>
+        <GoogleReviewsCard summary={googleReviews} fallbackUrl={fallbackUrl} locale={locale}/>
       </div>
       <div className="mx-auto mt-14 grid max-w-7xl gap-4 md:grid-cols-[1.25fr_.75fr]">
         {storyRow1.map((tile,index)=><figure key={tile.id} className={`relative m-0 overflow-hidden rounded-[2rem] ${index===0?"aspect-[16/10]":"min-h-72"}`}><Image src={tile.image} fill sizes={index===0?"(min-width:768px) 62vw, 100vw":"(min-width:768px) 38vw, 100vw"} alt={localized(tile.title,locale)} className="object-cover"/><figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/55 to-transparent px-7 pb-7 pt-24 text-white"><span className="font-display text-3xl">{localized(tile.title,locale)}</span>{localized(tile.text,locale)&&<span className="mt-1 block text-sm text-white/90">{localized(tile.text,locale)}</span>}</figcaption></figure>)}
