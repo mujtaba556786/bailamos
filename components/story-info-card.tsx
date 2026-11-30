@@ -1,6 +1,6 @@
 // Info card beside the homepage intro: opening hours, address, phone and WhatsApp, feature chips and two buttons.
 // All facts come from the operations config (restaurant.json); the labels are bilingual via L().
-import { ArrowRight, Baby, Car, Clock3, MapPin, MessageCircle, Music2, Phone, type LucideIcon } from "lucide-react";
+import { ArrowRight, Baby, Car, Clock3, MapPin, MessageCircle, Phone, type LucideIcon } from "lucide-react";
 import type { OperationsConfig } from "../lib/operations-config.ts";
 import { groupedOpeningHours } from "../lib/opening-hours";
 import { displayPhone } from "../lib/guest-info";
@@ -13,7 +13,6 @@ const LINK = `underline underline-offset-4 decoration-[#efc67e]/60 hover:decorat
 
 const FEATURES: { icon: LucideIcon; de: string; en: string }[] = [
   { icon: Car, de: "Parkplätze vor Ort", en: "On-site parking" },
-  { icon: Music2, de: "Live-Musik", en: "Live music" },
   { icon: Baby, de: "Kindermenü", en: "Kids' menu" },
 ];
 
