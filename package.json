@@ -30,7 +30,8 @@
     "test:reservation-limits": "node --test --experimental-test-coverage --test-coverage-include=lib/reservation-limits.ts scripts/test-reservation-limits.mjs",
     "test:events": "node --test --experimental-test-coverage --test-coverage-include=lib/event-schedule.ts scripts/test-event-schedule.mjs",
     "test:legal": "node --test scripts/test-legal-refs.mjs",
-    "test:telegram-alert": "node --test --experimental-test-coverage --test-coverage-include=lib/telegram-alert.ts scripts/test-telegram-alert.mjs"
+    "test:telegram-alert": "node --test --experimental-test-coverage --test-coverage-include=lib/telegram-alert.ts scripts/test-telegram-alert.mjs",
+    "test:quick-nav": "node --test --experimental-test-coverage --test-coverage-include=lib/quick-nav.ts scripts/test-quick-nav.mjs"
   },
   "dependencies": {
     "drizzle-orm": "0.45.2",

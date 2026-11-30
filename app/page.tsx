@@ -18,6 +18,7 @@ import { NewsletterSignup } from "../components/newsletter-signup";
 import { SocialLink } from "../components/social-link";
 import { StoryInfoCard } from "../components/story-info-card";
 import { visibleSocialLinks } from "../lib/social-links";
+import { MobileQuickNav } from "../components/mobile-quick-nav";
 
 // Background of "Aus unserem Alltag". Colour test: a deeper red blends better between the dark green sections.
 // Switch back to the original accent red with "#a52520".
@@ -69,10 +70,11 @@ const signature=menu.dishes.filter(dish=>dish.featured&&dish.available);
   ];
   if(!slides.length)slides.push(slideOf(WELCOME_SLIDE));
 
-  return <><main className="overflow-hidden bg-[#09130f] text-[#f5e8d3]">
+  return <><main className="overflow-hidden bg-[#09130f] pb-20 text-[#f5e8d3] lg:pb-0">
     <StructuredData data={restaurantJsonLd(restaurant, visibleSocialLinks(marketing.social).map(([,url])=>url), seo.serviceAreas)}/>
     <StructuredData data={faqJsonLd(faq)}/>
     <SiteHeader active="Start" locale={locale}/>
+    <MobileQuickNav locale={locale}/>
     {SHOW_RENOVATION_NOTICE&&isBeforeOpening(today)&&<div role="note" className="bg-[#efc67e] px-5 py-3 text-center text-sm font-semibold leading-6 text-[#10261e] sm:px-10">{L(`Neueröffnung am ${openingDayLabel("de")}! Bis dahin zeigen KI-Vorschauen, wie Bailamos aussehen wird.`,`Grand reopening on ${openingDayLabel("en")}! Until then, AI previews show how Bailamos will look.`)} <a href={withLocale("/reservieren",locale)} className="ml-1 whitespace-nowrap underline underline-offset-4">{L("Jetzt reservieren →","Book now →")}</a></div>}
 
     <HomeCarousel slides={slides} labels={{previous:L("Vorheriges Highlight","Previous highlight"),next:L("Nächstes Highlight","Next highlight"),pause:L("Automatisches Weiterblättern anhalten","Pause slideshow"),play:L("Automatisches Weiterblättern starten","Play slideshow"),region:L("Neuigkeiten bei Bailamos","News at Bailamos"),slide:L("von","of")}}/>
