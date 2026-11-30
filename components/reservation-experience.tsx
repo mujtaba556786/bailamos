@@ -96,7 +96,7 @@ export function ReservationExperience({locale,children,limits}:{locale:Locale;ch
   }
 
   return <main className="min-h-screen bg-[#0b1712] pb-20 text-[#f5e8d3] lg:pb-0">
-    <SiteHeader active="Reservieren" />
+    <SiteHeader active="Reservieren" locale={locale} />
     <MobileQuickNav locale={locale}/>
     <div className="mx-auto max-w-7xl px-4 py-7 sm:px-8 sm:py-10 lg:px-10">
       {step < 3 && <header className="mx-auto mb-7 flex max-w-6xl items-end justify-between gap-5">

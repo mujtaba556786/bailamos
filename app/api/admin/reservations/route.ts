@@ -46,7 +46,8 @@ export async function GET(request: Request) {
 // Loads what a guest mail needs. The restaurant e-mail in the mail text comes from the settings.
 async function mailDetails(db: D1Database, id: string, reason = '') {
   const row = await db.prepare('SELECT short_code,customer_name,customer_email,date,time,guest_count FROM reservations WHERE id = ?').bind(id).first<Record<string,string|number>>();
-  if (!row) return null;
+  // No address left (cleared after the 3-month storage limit): no mail is sent.
+  if (!row || !row.customer_email) return null;
   const {config} = await getOperations(db);
   return {id,reference:row.short_code?String(row.short_code):undefined,name:String(row.customer_name),email:String(row.customer_email),date:String(row.date),time:String(row.time),guests:Number(row.guest_count),reason,restaurantEmail:config.restaurant.contact.email||undefined};
 }
@@ -81,8 +82,9 @@ export async function POST(request: Request) {
     if (!env.DB) throw new Error('Missing DB');
     const b = await readBody(request);
     if (!b || typeof b.id !== 'string' || b.action !== 'resend-mail') throw new BookingError(400,'INVALID_REQUEST','Ungültige Anfrage.');
-    const row = await env.DB.prepare('SELECT status,version,change_reason,updated_by FROM reservations WHERE id = ?').bind(b.id).first<{status:string;version:number;change_reason:string;updated_by:string}>();
+    const row = await env.DB.prepare('SELECT status,version,change_reason,updated_by,customer_email FROM reservations WHERE id = ?').bind(b.id).first<{status:string;version:number;change_reason:string;updated_by:string;customer_email:string}>();
     if (!row) throw new BookingError(404,'NOT_FOUND','Reservierung nicht gefunden.');
+    if (!row.customer_email) throw new BookingError(409,'NO_EMAIL','Für diese Reservierung ist keine E-Mail-Adresse mehr gespeichert.');
     // A booking the guest cancelled online gets mail 3 again, never the restaurant-cancel mail.
     const kind = row.status === 'cancelled' && row.updated_by === 'customer' ? 'guest-cancelled' : mailKinds[row.status];
     if (!kind) throw new BookingError(409,'NO_MAIL','Für diesen Status gibt es keine E-Mail.');

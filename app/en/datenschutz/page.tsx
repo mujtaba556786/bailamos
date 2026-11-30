@@ -84,7 +84,7 @@ export default async function PrivacyPolicy() {
         <section className="space-y-4 text-gray-700">
           <h2 className="text-xl font-semibold">6. Storage Duration</h2>
           <p>
-            Reservation data: 6 months after the reservation date<br />
+            Reservation data: 3 months after the reservation date. After that, name, phone number, email address and notes are deleted; only date, time and number of guests are kept, without any personal reference, for our statistics.<br />
             Contact inquiries: 6 months<br />
             Website analytics: 14 months
           </p>
@@ -111,11 +111,12 @@ export default async function PrivacyPolicy() {
           <p>
             You have the right to lodge a complaint with the competent data protection authority:
             <br />
-            <strong>State Data Protection Officer of Brandenburg</strong>
+            <strong>Brandenburg Commissioner for Data Protection and Access to Information</strong> (Die Landesbeauftragte für den Datenschutz und für das Recht auf Akteneinsicht Brandenburg)
             <br />
-            Alte Sparkasse, Saarmunder Straße 68<br />
-            14195 Berlin<br />
-            Phone: +49 (0)30 13 888 0
+            Stahnsdorfer Damm 77<br />
+            14532 Kleinmachnow, Germany<br />
+            Phone: +49 33203 356-0<br />
+            Email: poststelle@lda.brandenburg.de
           </p>
         </section>
 

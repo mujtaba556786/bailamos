@@ -91,7 +91,7 @@ export default async function Datenschutz() {
         <section className="space-y-4 text-gray-700">
           <h2 className="text-xl font-semibold">6. Speicherdauer</h2>
           <p>
-            Reservierungsdaten: 6 Monate nach dem Reservierungsdatum<br />
+            Reservierungsdaten: 3 Monate nach dem Reservierungsdatum. Danach werden Name, Telefonnummer, E-Mail-Adresse und Anmerkungen gelöscht; nur Datum, Uhrzeit und Personenzahl bleiben ohne Personenbezug für unsere Statistik erhalten.<br />
             Kontaktanfragen: 6 Monate<br />
             Website-Analyse: 14 Monate
           </p>
@@ -118,11 +118,12 @@ export default async function Datenschutz() {
           <p>
             Sie haben das Recht, sich bei der zuständigen Datenschutzbehörde zu beschweren:
             <br />
-            <strong>Landesbeauftragte für Datenschutz und Informationsfreiheit Brandenburg</strong>
+            <strong>Die Landesbeauftragte für den Datenschutz und für das Recht auf Akteneinsicht Brandenburg</strong>
             <br />
-            Alte Sparkasse, Saarmunder Straße 68<br />
-            14195 Berlin<br />
-            Tel.: +49 (0)30 13 888 0
+            Stahnsdorfer Damm 77<br />
+            14532 Kleinmachnow<br />
+            Tel.: 033203 356-0<br />
+            E-Mail: poststelle@lda.brandenburg.de
           </p>
         </section>
 
