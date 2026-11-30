@@ -12,7 +12,7 @@ const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:rin
 const LINK = `underline underline-offset-4 decoration-[#efc67e]/60 hover:decoration-[#efc67e] rounded-sm ${FOCUS}`;
 
 const FEATURES: { icon: LucideIcon; de: string; en: string }[] = [
-  { icon: Car, de: "Parkplätze vor Ort", en: "On-site parking" },
+  { icon: Car, de: "Parkplätze direkt am Haus", en: "On-site parking" },
   { icon: Baby, de: "Kindermenü", en: "Kids' menu" },
 ];
 
