@@ -6,7 +6,7 @@ import { ArrowRight, ChevronLeft, ChevronRight, Pause, Play, Star } from "lucide
 import type { GoogleReviewSummary } from "../lib/google-reviews";
 
 const INTERVAL_MS = 6000;
-const LONG_TEXT = 180; // longer reviews get a "Weiterlesen" link to Google
+const LONG_TEXT = 150; // longer reviews (more than about 3 lines) get a "Weiterlesen" link to Google
 const GOLD = "#c68a3b"; // darker than the eyebrow gold so it stays visible on cream
 
 function GoogleMark() {
@@ -119,8 +119,9 @@ export function GoogleReviewsCard({ summary, fallbackUrl, locale }: { summary: G
         <p className="text-sm text-[#10261e]/70">{summary!.count} {L("Google-Bewertungen", "Google reviews")}</p>
       </header>
 
-      {/* Slides share one grid cell, so the card keeps the height of its tallest review and nothing jumps. */}
-      <div aria-live={autoplay ? "off" : "polite"} className="mt-7 grid">
+      {/* Slides share one grid cell, so the card keeps the height of its tallest review and nothing jumps.
+          Text is capped at 3 lines and shorter reviews sit centred, so there is no large gap under them. */}
+      <div aria-live={autoplay ? "off" : "polite"} className="mt-5 grid">
         {reviews.map((review, position) => {
           const active = position === index;
           const long = review.text.length > LONG_TEXT;
@@ -131,18 +132,18 @@ export function GoogleReviewsCard({ summary, fallbackUrl, locale }: { summary: G
               aria-roledescription="slide"
               aria-label={`${L("Bewertung", "Review")} ${position + 1} ${L("von", "of")} ${count}`}
               aria-hidden={!active}
-              className={`col-start-1 row-start-1 transition-opacity duration-300 ease-out motion-reduce:transition-none ${active ? "opacity-100" : "pointer-events-none invisible opacity-0"}`}
+              className={`col-start-1 row-start-1 flex flex-col justify-center transition-opacity duration-300 ease-out motion-reduce:transition-none ${active ? "opacity-100" : "pointer-events-none invisible opacity-0"}`}
             >
-              <span aria-hidden="true" className="font-display block text-7xl leading-none" style={{ color: GOLD }}>“</span>
+              <span aria-hidden="true" className="font-display block h-7 text-5xl leading-none" style={{ color: GOLD }}>“</span>
               {review.text && (
-                <p className="font-display -mt-2 line-clamp-4 text-lg leading-relaxed sm:text-xl">{review.text}</p>
+                <p className="font-display line-clamp-3 text-[1.05rem] leading-relaxed sm:text-lg">{review.text}</p>
               )}
               {review.text && long && (
                 <a href={summary!.mapsUrl} target="_blank" rel="noopener noreferrer" tabIndex={active ? 0 : -1} className={`mt-2 inline-block rounded-sm text-sm font-semibold underline underline-offset-4 ${FOCUS}`}>
                   {L("Weiterlesen", "Read more")}
                 </a>
               )}
-              <div className="mt-6 flex items-center gap-3">
+              <div className="mt-4 flex items-center gap-3">
                 {review.photoUrl ? (
                   <img src={review.photoUrl} alt="" referrerPolicy="no-referrer" loading="lazy" className="h-10 w-10 rounded-full object-cover" />
                 ) : (
@@ -163,7 +164,7 @@ export function GoogleReviewsCard({ summary, fallbackUrl, locale }: { summary: G
         })}
       </div>
 
-      <div className="mt-7 flex items-center justify-between gap-4 border-t border-[#10261e]/10 pt-5">
+      <div className="mt-6 flex items-center justify-between gap-4 border-t border-[#10261e]/10 pt-4">
         <div className="flex items-center gap-2" role="group" aria-label={L("Bewertungen auswählen", "Choose review")}>
           {reviews.map((_, position) => (
             <button
@@ -187,7 +188,7 @@ export function GoogleReviewsCard({ summary, fallbackUrl, locale }: { summary: G
         )}
       </div>
 
-      <footer className="mt-6 flex flex-wrap items-center justify-between gap-3 text-sm">
+      <footer className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm">
         <a href={summary!.mapsUrl} target="_blank" rel="noopener noreferrer" className={`rounded-sm font-semibold underline underline-offset-4 ${FOCUS}`}>{L("Alle Bewertungen auf Google", "All reviews on Google")} →</a>
         <a href={summary!.writeUrl} target="_blank" rel="noopener noreferrer" className={`inline-flex min-h-9 items-center rounded-full border border-[#10261e]/30 px-4 font-semibold transition hover:bg-[#10261e] hover:text-[#fbf6ec] ${FOCUS}`}>{L("Bewertung schreiben", "Write a review")}</a>
       </footer>
