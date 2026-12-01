@@ -75,9 +75,16 @@ export async function fetchGoogleReviews(options: { apiKey?: string; placeId?: s
     if (response.ok) {
       value = parsePlaceDetails(await response.json(), placeId);
       if (value) ttl = TTL_MS;
+      else console.warn("google-reviews: response had no rating");
+    } else {
+      // Status code and Google's short error code only; the message can echo the submitted values.
+      const body = record(await response.json().catch(() => ({})));
+      const error = record(body.error);
+      console.warn(`google-reviews: HTTP ${response.status} ${text(error.status)}`);
     }
-  } catch {
+  } catch (cause) {
     value = null; // network error: fall back, retry later
+    console.warn(`google-reviews: request failed ${String(cause).slice(0, 120)}`);
   }
   cache.set(key, { at: now, ttl, value });
   return value;
