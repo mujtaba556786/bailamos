@@ -15,6 +15,8 @@ declare namespace Cloudflare {
     SMTP_PORT?: string;
     SMTP_USER?: string;
     SMTP_PASSWORD?: string;
+    // Local testing only: "1" logs newsletter campaign mails instead of sending them.
+    NEWSLETTER_DRY_RUN?: string;
     TELEGRAM_BOT_TOKEN?: string;
     TELEGRAM_CHAT_ID?: string;
     GOOGLE_PLACES_API_KEY?: string;

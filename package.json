@@ -36,7 +36,8 @@
     "test:shrink-image": "node --test --experimental-test-coverage --test-coverage-include=lib/shrink-image.ts scripts/test-shrink-image.mjs",
     "test:image-resize": "node --test --experimental-test-coverage --test-coverage-include=lib/image-resize.ts scripts/test-image-resize.mjs",
     "test:retention": "node --import ./scripts/test-hooks/register.mjs --test --experimental-test-coverage --test-coverage-include=lib/reservation-retention.ts --test-coverage-include=lib/reservation-retention-ui.ts --test-coverage-include=app/api/admin/retention/route.ts scripts/test-reservation-retention.mjs scripts/test-retention-admin.mjs",
-    "test:google-reviews": "node --test --experimental-test-coverage --test-coverage-include=lib/google-reviews.ts scripts/test-google-reviews.mjs"
+    "test:google-reviews": "node --test --experimental-test-coverage --test-coverage-include=lib/google-reviews.ts scripts/test-google-reviews.mjs",
+    "test:newsletter-send": "node --import ./scripts/test-hooks/register.mjs --test --experimental-test-coverage --test-coverage-include=lib/newsletter-send.ts --test-coverage-include=app/api/admin/newsletter/send/route.ts --test-coverage-include=app/api/admin/newsletter/route.ts scripts/test-newsletter-send.mjs"
   },
   "dependencies": {
     "drizzle-orm": "0.45.2",
