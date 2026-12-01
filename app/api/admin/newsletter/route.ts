@@ -1,7 +1,7 @@
 import { requireTab } from '../../../../lib/admin-auth.ts';
 import { env } from 'cloudflare:workers';
 import { bookingResponse } from '../../../../lib/booking-http.ts';
-import { BookingError } from '../../../../lib/booking-policy.ts';
+import { listCampaigns } from '../../../../lib/newsletter-send.ts';
 
 // Lists subscribers for the admin. Tokens are never sent to the browser.
 export async function GET(request: Request) {
@@ -9,8 +9,7 @@ export async function GET(request: Request) {
     await requireTab(request, 'newsletter');
     if (!env.DB) throw new Error('Missing DB');
     const rows = await env.DB.prepare('SELECT email,name,status,consent_source,created_at,confirmed_at,updated_at FROM newsletter_subscribers ORDER BY created_at DESC LIMIT 2000').all();
-    // Campaigns that have been sent, newest first, for the E-Mail history.
-    const campaigns = await env.DB.prepare('SELECT campaign_id, MAX(subject) AS subject, COUNT(*) AS recipients, MIN(sent_at) AS sent_at FROM newsletter_sends GROUP BY campaign_id ORDER BY MIN(sent_at) DESC LIMIT 50').all();
-    return {subscribers: rows.results, campaigns: campaigns.results};
+    // Sends with planned / sent / failed counts, newest first, for "Gesendete E-Mails".
+    return { subscribers: rows.results, campaigns: await listCampaigns(env.DB) };
   });
 }

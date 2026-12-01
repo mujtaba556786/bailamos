@@ -4,6 +4,19 @@ export type MailMessage = { to: string; subject: string; text: string; html?: st
 const TIMEOUT_MS = 15000;
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
+// Carries the SMTP reply code, so callers can tell "limit reached" (4xx) from a permanent refusal (5xx).
+export class SmtpError extends Error {
+  readonly code: number;
+  constructor(message: string, code: number) {
+    super(message);
+    this.name = 'SmtpError';
+    this.code = code;
+  }
+}
+// Header values are one line: a CR or LF would end the header and let the rest be read as new headers.
+function oneLine(value: string) {
+  return value.replace(/[\r\n]+/g, ' ');
+}
 function base64(value: string) {
   let binary = '';
   for (const byte of encoder.encode(value)) binary += String.fromCharCode(byte);
@@ -15,9 +28,9 @@ function encodedWord(value: string) {
 export function buildMessage(from: { name: string; address: string }, message: MailMessage, now = new Date(), messageId = crypto.randomUUID()) {
   const boundary = `bailamos-${crypto.randomUUID()}`;
   const headers = [
-    `From: ${encodedWord(from.name)} <${from.address}>`,
-    `To: <${message.to}>`,
-    `Subject: ${encodedWord(message.subject)}`,
+    `From: ${encodedWord(oneLine(from.name))} <${oneLine(from.address)}>`,
+    `To: <${oneLine(message.to)}>`,
+    `Subject: ${encodedWord(oneLine(message.subject))}`,
     `Date: ${now.toUTCString()}`,
     `Message-ID: <${messageId}@${from.address.split('@')[1]}>`,
     'MIME-Version: 1.0',
@@ -30,7 +43,9 @@ class SmtpSession {
   private reader: ReadableStreamDefaultReader<Uint8Array>;
   private writer: WritableStreamDefaultWriter<Uint8Array>;
   private buffer = '';
-  constructor(private socket: ReturnType<typeof connect>) {
+  private socket: ReturnType<typeof connect>;
+  constructor(socket: ReturnType<typeof connect>) {
+    this.socket = socket;
     this.reader = socket.readable.getReader();
     this.writer = socket.writable.getWriter();
   }
@@ -60,7 +75,7 @@ class SmtpSession {
     let text = line;
     while (/^\d{3}-/.test(line)) { line = await this.readLine(); text += `\n${line}`; }
     const code = Number(line.slice(0, 3));
-    if (!expected.includes(code)) throw new Error(`SMTP unexpected reply ${code}`);
+    if (!expected.includes(code)) throw new SmtpError(`SMTP unexpected reply ${code}`, code);
     return text;
   }
   async send(data: string, expected: number[]) {
@@ -74,9 +89,12 @@ export async function sendMail(env: MailEnv, message: MailMessage) {
   const host = env.SMTP_HOST || 'smtp.ionos.de', user = env.SMTP_USER || 'info@bailamos-waldcafe.de', password = env.SMTP_PASSWORD;
   const port = Number(env.SMTP_PORT || 587);
   if (!password) throw new Error('SMTP is not configured');
+  if (/[\r\n<>]/.test(message.to)) throw new Error('Invalid recipient');
+  let session: SmtpSession | undefined;
+  let timer: ReturnType<typeof setTimeout> | undefined;
   const work = async () => {
     const socket = connect({ hostname: host, port }, { secureTransport: 'starttls', allowHalfOpen: false });
-    const session = new SmtpSession(socket);
+    session = new SmtpSession(socket);
     try {
       await session.reply([220]);
       await session.send('EHLO bailamos-waldcafe.de\r\n', [250]);
@@ -97,8 +115,14 @@ export async function sendMail(env: MailEnv, message: MailMessage) {
       session.close();
     }
   };
-  await Promise.race([
-    work(),
-    new Promise((_, reject) => setTimeout(() => reject(new Error('SMTP timeout')), TIMEOUT_MS)),
-  ]);
+  try {
+    await Promise.race([
+      work(),
+      new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('SMTP timeout')), TIMEOUT_MS); }),
+    ]);
+  } finally {
+    // On a timeout the SMTP conversation is still waiting; close the socket so it is not left open.
+    clearTimeout(timer);
+    session?.close();
+  }
 }

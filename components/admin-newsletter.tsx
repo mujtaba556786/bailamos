@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AlertCircle, Download, Loader2, Search } from "lucide-react";
 
 type Subscriber = {
@@ -28,29 +28,62 @@ function csvCell(value: string) {
   return `"${value.replace(/"/g, '""')}"`;
 }
 
+type Campaign = { id: string; subject: string | null; status: string; intended: number | null; sent: number; failed: number; created_at: string; finished_at: string | null; legacy: boolean };
+type CampaignSummary = { id: string; subject: string; status: "sending" | "paused" | "done" | "cancelled"; intended: number; sent: number; failed: number; remaining: number; skipped: number; lastError: string | null; processed?: number };
+type SendResult = { error?: string; code?: string; campaign?: CampaignSummary; recipients?: number; duplicate?: { id: string; createdAt: string; sent: number } | null; active?: CampaignSummary | null; confirmed?: number; dryRun?: boolean };
+
+const campaignStatus: Record<string, string> = { sending: "Wird gesendet", paused: "Pausiert", done: "Fertig", cancelled: "Abgebrochen" };
+
+// The text shown after (or during) a send: always sent, failed and still open.
+export function campaignMessage(campaign: CampaignSummary) {
+  const counts = `${campaign.sent} gesendet, ${campaign.failed} fehlgeschlagen`;
+  const skipped = campaign.skipped ? `, ${campaign.skipped} übersprungen (abgemeldet)` : "";
+  if (campaign.status === "done") return `Fertig: ${counts}${skipped} (von ${campaign.intended}).`;
+  if (campaign.status === "cancelled") return `Abgebrochen: ${counts}${skipped}, ${campaign.remaining} nicht gesendet.`;
+  if (campaign.status === "paused") return `Pausiert – Versandlimit des E-Mail-Anbieters erreicht: ${counts}, ${campaign.remaining} offen. Bitte in ca. 60 Minuten „Fortsetzen“ klicken; niemand erhält die E-Mail doppelt.`;
+  return `Wird gesendet … ${counts}, ${campaign.remaining} offen (von ${campaign.intended}).`;
+}
+
 export function AdminNewsletter({ adminKey }: { adminKey: string }) {
   const [subscribers, setSubscribers] = useState<Subscriber[]>([]);
-  const [campaigns, setCampaigns] = useState<{ campaign_id: string; subject: string | null; recipients: number; sent_at: string }[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [campaigns, setCampaigns] = useState<Campaign[]>([]);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
+  const [reloadTick, setReloadTick] = useState(0);
+  const [active, setActive] = useState<CampaignSummary | null>(null);
+  const [dryRun, setDryRun] = useState(false);
 
   useEffect(() => {
     if (!adminKey) return;
-    let active = true;
+    let isCurrent = true;
+    Promise.all([
+      fetch("/api/admin/newsletter", { headers: { "x-admin-key": adminKey } }).then(async response => {
+        const result = await response.json() as { error?: string; subscribers?: Subscriber[]; campaigns?: Campaign[] };
+        if (!response.ok) throw new Error(result.error || "Abonnenten konnten nicht geladen werden.");
+        return result;
+      }),
+      fetch("/api/admin/newsletter/send", { headers: { "x-admin-key": adminKey } }).then(async response => response.ok ? await response.json() as SendResult : {}),
+    ])
+      .then(([list, state]) => {
+        if (!isCurrent) return;
+        setSubscribers(list.subscribers || []);
+        setCampaigns(list.campaigns || []);
+        setActive(state.active ?? null);
+        setDryRun(Boolean(state.dryRun));
+      })
+      .catch(cause => { if (isCurrent) setError(cause instanceof Error ? cause.message : "Abonnenten konnten nicht geladen werden."); })
+      .finally(() => { if (isCurrent) setLoading(false); });
+    return () => { isCurrent = false };
+  }, [adminKey, reloadTick]);
+
+  // Reloads the list and history after a send; the first load runs on mount.
+  function reload() {
     setLoading(true);
     setError("");
-    fetch("/api/admin/newsletter", { headers: { "x-admin-key": adminKey } })
-      .then(async response => {
-        const result = await response.json() as { error?: string; subscribers?: Subscriber[]; campaigns?: { campaign_id: string; subject: string | null; recipients: number; sent_at: string }[] };
-        if (!response.ok) throw new Error(result.error || "Abonnenten konnten nicht geladen werden.");
-        if (active) { setSubscribers(result.subscribers || []); setCampaigns((result as { campaigns?: typeof campaigns }).campaigns || []); }
-      })
-      .catch(cause => { if (active) setError(cause instanceof Error ? cause.message : "Abonnenten konnten nicht geladen werden."); })
-      .finally(() => { if (active) setLoading(false); });
-    return () => { active = false };
-  }, [adminKey]);
+    setReloadTick(tick => tick + 1);
+  }
 
   const counts = useMemo(() => ({
     subscribed: subscribers.filter(item => item.status === "subscribed").length,
@@ -75,59 +108,93 @@ export function AdminNewsletter({ adminKey }: { adminKey: string }) {
     URL.revokeObjectURL(link.href);
   }
 
-  // Event email: a test goes to one address, and a campaign goes to confirmed subscribers in batches.
+  // Event email: a test goes to one address; a campaign goes to all confirmed subscribers in small batches.
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
   const [testTo, setTestTo] = useState("info@bailamos-waldcafe.de");
   const [mailStatus, setMailStatus] = useState("");
   const [mailBusy, setMailBusy] = useState(false);
+  // A ref, not only state: two quick clicks happen before React re-renders the disabled button.
+  const busyRef = useRef(false);
 
-  async function sendMail(payload: Record<string, unknown>) {
+  async function post(payload: Record<string, unknown>) {
     const response = await fetch("/api/admin/newsletter/send", {
       method: "POST",
       headers: { "content-type": "application/json", "x-admin-key": adminKey },
-      body: JSON.stringify({ subject, body, ...payload }),
+      body: JSON.stringify(payload),
     });
-    const result = await response.json() as { error?: string; sent?: number; failed?: number; remaining?: number };
-    if (!response.ok) throw new Error(result.error || "Die E-Mail konnte nicht gesendet werden.");
+    const result = await response.json() as SendResult;
+    if (!response.ok) throw Object.assign(new Error(result.error || "Die E-Mail konnte nicht gesendet werden."), { result });
     return result;
   }
 
-  async function sendTest() {
+  async function exclusive(task: () => Promise<void>) {
+    if (busyRef.current) return;
+    busyRef.current = true;
     setMailBusy(true);
-    setMailStatus("Testmail wird gesendet …");
-    try {
-      await sendMail({ mode: "test", to: testTo });
-      setMailStatus(`Testmail gesendet an ${testTo}. Bitte prüfen Sie das Postfach.`);
-    } catch (cause) {
-      setMailStatus(cause instanceof Error ? cause.message : "Testmail fehlgeschlagen.");
-    } finally {
-      setMailBusy(false);
-    }
+    try { await task(); }
+    catch (cause) { setMailStatus(cause instanceof Error ? cause.message : "Versand fehlgeschlagen."); }
+    finally { busyRef.current = false; setMailBusy(false); }
   }
 
-  async function sendToAll() {
-    const confirmed = counts.subscribed;
-    if (!confirmed) return setMailStatus("Es gibt noch keine bestätigten Abonnenten.");
-    if (!window.confirm(`Diese E-Mail jetzt an ${confirmed} bestätigte Abonnenten senden?`)) return;
-    // A new campaign id per send, so the same text is never sent twice to the same person.
-    const bytes = crypto.getRandomValues(new Uint8Array(8));
-    const campaignId = "EV-" + Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("");
-    setMailBusy(true);
-    let sentTotal = 0;
-    try {
-      for (;;) {
-        const result = await sendMail({ mode: "campaign", campaignId });
-        sentTotal += result.sent ?? 0;
-        setMailStatus(`Gesendet: ${sentTotal} · Noch offen: ${result.remaining ?? 0}`);
-        if (!result.remaining || (result.sent ?? 0) === 0) break;
-      }
-      setMailStatus(`Fertig. ${sentTotal} E-Mails gesendet.`);
-    } catch (cause) {
-      setMailStatus(`${cause instanceof Error ? cause.message : "Versand unterbrochen."} Bereits gesendet: ${sentTotal}.`);
-    } finally {
-      setMailBusy(false);
+  function sendTest() {
+    return exclusive(async () => {
+      setMailStatus("Testmail wird gesendet …");
+      await post({ mode: "test", to: testTo, subject, body });
+      setMailStatus(`Testmail gesendet an ${testTo}. Bitte prüfen Sie das Postfach.`);
+    });
+  }
+
+  // Sends batch after batch until the campaign is done, paused (provider limit) or another window is sending it.
+  async function runCampaign(id: string) {
+    for (;;) {
+      const { campaign } = await post({ mode: "continue", campaignId: id });
+      if (!campaign) break;
+      setMailStatus(campaignMessage(campaign));
+      setActive(campaign.status === "sending" || campaign.status === "paused" ? campaign : null);
+      if (campaign.status !== "sending") break;
+      if (!campaign.processed) { setMailStatus(`${campaignMessage(campaign)} Diese Aussendung wird gerade in einem anderen Fenster gesendet.`); break; }
     }
+    reload();
+  }
+
+  function sendToAll() {
+    return exclusive(async () => {
+      setMailStatus("Empfänger werden gezählt …");
+      // Live numbers from the server, not the count from when the page was loaded.
+      const preview = await post({ mode: "preview", subject, body });
+      if (preview.active) { setActive(preview.active); setMailStatus("Es gibt noch eine offene Aussendung. Bitte zuerst fortsetzen oder abbrechen."); return; }
+      if (!preview.recipients) { setMailStatus("Es gibt noch keine bestätigten Abonnenten."); return; }
+      let override = false;
+      if (preview.duplicate) {
+        const when = germanDateTime(preview.duplicate.createdAt);
+        if (!window.confirm(`Achtung: Diese E-Mail wurde am ${when} bereits an ${preview.duplicate.sent} Abonnenten gesendet.\n\nTrotzdem erneut senden?`)) { setMailStatus("Nicht gesendet."); return; }
+        override = true;
+      }
+      if (!window.confirm(`Diese E-Mail jetzt an ${preview.recipients} bestätigte Abonnenten senden?${dryRun ? "\n\n(Testmodus: es wird nichts wirklich versendet.)" : ""}`)) { setMailStatus("Nicht gesendet."); return; }
+      const { campaign } = await post({ mode: "start", subject, body, override });
+      if (!campaign) return;
+      setActive(campaign);
+      setMailStatus(campaignMessage(campaign));
+      await runCampaign(campaign.id);
+    });
+  }
+
+  function resumeActive() {
+    if (!active) return;
+    const id = active.id;
+    return exclusive(() => runCampaign(id));
+  }
+
+  function cancelActive() {
+    if (!active || !window.confirm(`Aussendung „${active.subject}“ abbrechen? ${active.remaining} Empfänger erhalten sie dann nicht.`)) return;
+    const id = active.id;
+    return exclusive(async () => {
+      const { campaign } = await post({ mode: "cancel", campaignId: id });
+      if (campaign) setMailStatus(campaignMessage(campaign));
+      setActive(null);
+      reload();
+    });
   }
 
   return <div className="mx-auto max-w-7xl px-4 py-7 sm:px-8 lg:py-10">
@@ -136,26 +203,43 @@ export function AdminNewsletter({ adminKey }: { adminKey: string }) {
       <button onClick={downloadCsv} disabled={!shown.length} className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-[#10261e]/15 bg-white px-4 text-sm font-semibold hover:bg-[#fff8ec] disabled:opacity-40"><Download size={17} /> Als Tabelle (CSV) speichern</button>
     </section>
 
+    {dryRun && <p role="status" className="mt-6 rounded-2xl bg-[#fff0d6] p-4 text-sm font-semibold text-[#8a5a12]">Testmodus (NEWSLETTER_DRY_RUN): Aussendungen werden nur protokolliert, nicht versendet.</p>}
+
     <section className="mt-6 rounded-[2rem] bg-white p-5 shadow-sm sm:p-7">
       <h2 className="font-display text-2xl">Event-E-Mail senden</h2>
-      <p className="mt-1 text-sm text-[#10261e]/55">Die Nachricht geht nur an bestätigte Abonnenten. Jede E-Mail enthält einen Abmelde-Link.</p>
+      <p className="mt-1 text-sm text-[#10261e]/55">Die Nachricht geht nur an bestätigte Abonnenten. Jede E-Mail enthält einen Abmelde-Link. An alle senden können nur Administratoren.</p>
+      {active && <div className="mt-5 rounded-2xl border border-[#c68a3b]/40 bg-[#fff8ec] p-4 text-sm">
+        <p className="font-semibold">Offene Aussendung: „{active.subject}“ – {campaignStatus[active.status] || active.status}</p>
+        <p className="mt-1 text-[#10261e]/70">{active.sent} gesendet, {active.failed} fehlgeschlagen, {active.remaining} offen (von {active.intended}).</p>
+        <div className="mt-3 flex flex-wrap gap-3">
+          <button onClick={resumeActive} disabled={mailBusy} className="min-h-11 rounded-full bg-[#10261e] px-5 text-sm font-semibold text-white disabled:opacity-40">{mailBusy ? <Loader2 className="inline animate-spin" size={16} /> : "Fortsetzen"}</button>
+          <button onClick={cancelActive} disabled={mailBusy} className="min-h-11 rounded-full border border-[#10261e]/20 px-5 text-sm font-semibold disabled:opacity-40">Abbrechen</button>
+        </div>
+      </div>}
       <div className="mt-5 grid gap-4">
-        <label className="grid gap-1 text-sm font-semibold">Betreff<input value={subject} onChange={e => setSubject(e.target.value)} placeholder="z. B. Mezcal-Abend am 18. November" className="min-h-11 rounded-xl border border-[#10261e]/15 px-4 text-base font-normal" /></label>
-        <label className="grid gap-1 text-sm font-semibold">Text (Absätze mit einer Leerzeile trennen)<textarea value={body} onChange={e => setBody(e.target.value)} rows={8} className="rounded-xl border border-[#10261e]/15 px-4 py-3 text-base font-normal" /></label>
+        <label className="grid gap-1 text-sm font-semibold">Betreff<input value={subject} onChange={e => setSubject(e.target.value)} maxLength={150} placeholder="z. B. Mezcal-Abend am 18. November" className="min-h-11 rounded-xl border border-[#10261e]/15 px-4 text-base font-normal" /></label>
+        <label className="grid gap-1 text-sm font-semibold">Text (Absätze mit einer Leerzeile trennen)<textarea value={body} onChange={e => setBody(e.target.value)} maxLength={10000} rows={8} className="rounded-xl border border-[#10261e]/15 px-4 py-3 text-base font-normal" /></label>
         <div className="flex flex-wrap items-end gap-3">
           <label className="grid gap-1 text-sm font-semibold">Testmail an<input value={testTo} onChange={e => setTestTo(e.target.value)} type="email" className="min-h-11 rounded-xl border border-[#10261e]/15 px-4 text-base font-normal" /></label>
           <button onClick={sendTest} disabled={mailBusy || !subject.trim() || !body.trim()} className="min-h-11 rounded-full border border-[#10261e]/20 px-5 text-sm font-semibold hover:bg-[#fff8ec] disabled:opacity-40">Testmail senden</button>
-          <button onClick={sendToAll} disabled={mailBusy || !subject.trim() || !body.trim()} className="min-h-11 rounded-full bg-[#a52520] px-5 text-sm font-semibold text-white hover:bg-[#bf3029] disabled:opacity-40">An alle bestätigten senden ({counts.subscribed})</button>
+          <button onClick={sendToAll} disabled={mailBusy || Boolean(active) || !subject.trim() || !body.trim()} aria-busy={mailBusy} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[#a52520] px-5 text-sm font-semibold text-white hover:bg-[#bf3029] disabled:opacity-40">{mailBusy && <Loader2 className="animate-spin" size={16} />}{mailBusy ? "Wird gesendet …" : `An alle bestätigten senden (${counts.subscribed})`}</button>
         </div>
-        {mailStatus && <p role="status" className="text-sm text-[#10261e]/70">{mailStatus}</p>}
+        {mailStatus && <p role="status" aria-live="polite" className="text-sm text-[#10261e]/70">{mailStatus}</p>}
       </div>
     </section>
 
     <section className="mt-6 overflow-hidden rounded-[2rem] bg-white shadow-sm">
-      <div className="border-b border-[#10261e]/10 p-5"><h2 className="font-display text-2xl">Gesendete E-Mails</h2><p className="mt-1 text-sm text-[#10261e]/55">Jede Aussendung mit Datum und Anzahl der Empfänger</p></div>
-      {campaigns.length ? <div className="overflow-x-auto"><table className="w-full min-w-[560px] text-left text-sm">
-        <thead className="bg-[#f4f0e8] text-[#10261e]/60"><tr>{["Gesendet am", "Betreff", "Empfänger"].map(head => <th key={head} scope="col" className="px-5 py-3 font-semibold">{head}</th>)}</tr></thead>
-        <tbody className="divide-y divide-[#10261e]/10">{campaigns.map(item => <tr key={item.campaign_id}><td className="px-5 py-3">{germanDateTime(item.sent_at)}</td><td className="px-5 py-3 font-semibold">{item.subject || "(ohne Betreff)"}</td><td className="px-5 py-3">{item.recipients}</td></tr>)}</tbody>
+      <div className="border-b border-[#10261e]/10 p-5"><h2 className="font-display text-2xl">Gesendete E-Mails</h2><p className="mt-1 text-sm text-[#10261e]/55">Jede Aussendung mit Datum, geplanten, gesendeten und fehlgeschlagenen E-Mails</p></div>
+      {campaigns.length ? <div className="overflow-x-auto"><table className="w-full min-w-[720px] text-left text-sm">
+        <thead className="bg-[#f4f0e8] text-[#10261e]/60"><tr>{["Gesendet am", "Betreff", "Geplant", "Gesendet", "Fehlgeschlagen", "Status"].map(head => <th key={head} scope="col" className="px-5 py-3 font-semibold">{head}</th>)}</tr></thead>
+        <tbody className="divide-y divide-[#10261e]/10">{campaigns.map(item => <tr key={item.id}>
+          <td className="px-5 py-3">{germanDateTime(item.created_at)}</td>
+          <td className="px-5 py-3 font-semibold">{item.subject || "(ohne Betreff)"}</td>
+          <td className="px-5 py-3">{item.intended ?? "–"}</td>
+          <td className="px-5 py-3">{item.sent}</td>
+          <td className={`px-5 py-3 ${item.failed ? "font-semibold text-red-700" : ""}`}>{item.legacy ? "–" : item.failed}</td>
+          <td className="px-5 py-3">{item.legacy ? "Fertig (alt, ohne Fehlerprotokoll)" : campaignStatus[item.status] || item.status}</td>
+        </tr>)}</tbody>
       </table></div>
         : <div className="p-8 text-center text-sm text-[#10261e]/50">Noch keine E-Mail gesendet.</div>}
     </section>
