@@ -54,3 +54,7 @@ marketing/*.png
 
 # Local exports (menu spreadsheets, prompts); not part of the site
 /exports/
+
+# Local working files, kept out of git (originals behind the optimised public images; marketing exports)
+/media-originals/
+/output/
