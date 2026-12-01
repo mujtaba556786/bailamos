@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { brandTitle, TITLE_MAX } from "../lib/page-title.ts";
 import { groupedOpeningHours, openingHoursSentence } from "../lib/opening-hours.ts";
-import { bookingSteps, displayPhone, groupRule, homeFaq, faqJsonLd } from "../lib/guest-info.ts";
+import { bookingSteps, displayPhone, groupRule, homeFaq, faqJsonLd, celebrationInvite } from "../lib/guest-info.ts";
 import { defaultSeo } from "../lib/seo-content.ts";
 import { defaultOperations } from "../lib/operations-config.ts";
 import restaurantData from "../data/restaurant.json" with { type: "json" };
@@ -70,4 +70,10 @@ test("FAQ and group rule use only the configured facts", () => {
   const ld = faqJsonLd(faq);
   assert.equal(ld["@type"], "FAQPage");
   assert.equal(ld.mainEntity[1].acceptedAnswer.text, faq[1].answer);
+});
+
+test("celebrations line invites guests and follows the online booking limit", () => {
+  const restaurant = (limit) => ({ reservation: { guestSelectLimit: limit } });
+  assert.equal(celebrationInvite(restaurant(24), "de"), "Geburtstag, Firmenfeier oder großer Tisch mit Freunden – wir planen gern mit Ihnen. Ab 25 Personen sprechen Sie uns am besten direkt an.");
+  assert.match(celebrationInvite(restaurant(10), "en"), /^Birthday, company party .* From 11 people, it is best to contact us directly\.$/);
 });

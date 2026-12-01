@@ -19,6 +19,15 @@ export function displayPhone(phone: string) {
   return match ? `+49 ${match[1]} ${match[2]}` : phone;
 }
 
+// Inviting line for the homepage celebrations section. The threshold follows the online booking limit:
+// groups above it cannot book online, so they are asked to get in touch directly.
+export function celebrationInvite(restaurant: Restaurant, locale: Locale) {
+  const from = restaurant.reservation.guestSelectLimit + 1;
+  return locale === "en"
+    ? `Birthday, company party or a big table with friends – we are happy to plan it with you. From ${from} people, it is best to contact us directly.`
+    : `Geburtstag, Firmenfeier oder großer Tisch mit Freunden – wir planen gern mit Ihnen. Ab ${from} Personen sprechen Sie uns am besten direkt an.`;
+}
+
 export function groupRule(restaurant: Restaurant, locale: Locale) {
   const { largeGroupNote, guestSelectLimit } = restaurant.reservation;
   return groupNoteText(locale === "en" ? largeGroupNote.en : largeGroupNote.de, guestSelectLimit, displayPhone(restaurant.contact.phone));
