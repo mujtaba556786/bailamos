@@ -16,7 +16,7 @@ import { firstBookableDay, isBeforeOpening, openingDayLabel } from "../lib/openi
 import { Footer } from "../components/footer";
 import { NewsletterSignup } from "../components/newsletter-signup";
 import { SocialLink } from "../components/social-link";
-import { GoogleReviewsCard } from "../components/google-reviews-card";
+import { GoogleReviewsStrip } from "../components/google-reviews-strip";
 import { fetchGoogleReviews } from "../lib/google-reviews";
 import { StoryInfoCard } from "../components/story-info-card";
 import { visibleSocialLinks } from "../lib/social-links";
@@ -104,9 +104,9 @@ const signature=menu.dishes.filter(dish=>dish.featured&&dish.available);
       </a>)}</div>
     </div></section>}
 
-    {googleReviews&&googleReviews.reviews.length>0&&<section aria-labelledby="google-reviews" className="bg-[#f4ead8] px-5 py-20 sm:px-10"><div className="mx-auto max-w-3xl">
-      <p className="eyebrow text-center">{L("Das sagen unsere Gäste","What our guests say")}</p><h2 id="google-reviews" className="font-display mt-3 text-center text-4xl text-[#10261e] sm:text-5xl">{L("Bewertungen auf Google","Reviews on Google")}</h2>
-      <div className="mt-10"><GoogleReviewsCard summary={googleReviews} fallbackUrl={googleReviews.mapsUrl} locale={locale}/></div>
+    {googleReviews&&googleReviews.reviews.some(review=>review.text)&&<section aria-labelledby="google-reviews" className="bg-[#f4ead8] px-5 py-14 text-[#10261e] sm:px-10 sm:py-16"><div className="mx-auto max-w-7xl">
+      <p className="eyebrow">{L("Das sagen unsere Gäste","What our guests say")}</p><h2 id="google-reviews" className="font-display mt-2 text-3xl sm:text-4xl">{L("Bewertungen auf Google","Reviews on Google")}</h2>
+      <div className="mt-5"><GoogleReviewsStrip summary={googleReviews} locale={locale}/></div>
     </div></section>}
 
     {marketing.events.length>0&&<section className="bg-[#09130f] px-5 py-24 sm:px-10"><div className="mx-auto max-w-7xl"><div className="flex flex-wrap items-end justify-between gap-5"><div><p className="eyebrow">{L("Aktuell bei Bailamos","Now at Bailamos")}</p><h2 className="font-display mt-3 text-5xl">{L("Abende mit Charakter.","Evenings with character.")}</h2></div><a href={withLocale("/events",locale)} className="button-glass">{L("Alle Events","All events")} <ArrowRight size={17}/></a></div><div className="mt-10 grid gap-5 md:grid-cols-2">{marketing.events.map(event=><a href={withLocale("/events",locale)} key={event.id} className="group overflow-hidden rounded-[1.5rem] border border-white/10 bg-white/5"><div className="relative aspect-[16/8] overflow-hidden"><Image src={event.image} alt={localized(event.title,locale)} fill sizes="(min-width:768px) 50vw, 100vw" className="object-cover transition duration-700 group-hover:scale-105"/><div className="absolute inset-0 bg-gradient-to-t from-[#09130f]/80 to-transparent"/></div><div className="p-6"><p className="text-xs font-bold uppercase tracking-[.15em] text-[#efc67e]">{eventDate(event.date,event.time)}</p><h3 className="font-display mt-3 text-3xl">{localized(event.title,locale)}</h3><p className="mt-3 leading-6 text-sm text-white/60">{localized(event.summary,locale)}</p></div></a>)}</div></div></section>}
