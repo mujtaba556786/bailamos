@@ -6,6 +6,8 @@ import { getSeoContent } from "../lib/seo-content.ts";
 import { brandTitle, BRAND_SUFFIX } from "../lib/page-title";
 import "./globals.css";
 import { Analytics } from "../components/analytics";
+import { AttributionCapture } from "../components/attribution-capture";
+import { Suspense } from "react";
 
 export async function generateMetadata():Promise<Metadata>{const {content}=await getSeoContent(env.DB);return {
   metadataBase: getSiteUrl(),
@@ -37,7 +39,7 @@ export default async function RootLayout({
   const lang = (await headers()).get("x-bailamos-lang") === "en" ? "en" : "de";
   return (
     <html lang={lang}>
-      <body className="antialiased">{children}<Analytics /></body>
+      <body className="antialiased">{children}<Suspense fallback={null}><AttributionCapture /></Suspense><Analytics /></body>
     </html>
   );
 }

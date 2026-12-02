@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { AlertCircle, Loader2 } from "lucide-react";
 import { addDays, berlinDate } from "../lib/booking-policy";
+import { AdminSourceCard } from "./admin-source-card";
 
 type Row = { date: string; status: string; guest_count: number };
 
@@ -115,5 +116,6 @@ export function AdminStatistics({ adminKey }: { adminKey: string }) {
     </section>
 
     <p className="mt-5 text-sm leading-6 text-[#10261e]/55">Die Zahlen umfassen nur Buchungen, die über die Website eingegangen sind. Telefon- und WhatsApp-Buchungen werden hier noch nicht erfasst.</p>
+  <AdminSourceCard adminKey={adminKey} />
   </div>;
 }
