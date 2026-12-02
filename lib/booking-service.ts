@@ -1,5 +1,6 @@
 import { BookingError, parseBooking, slot, bookableTablesFor, seatsFit, berlinDate } from './booking-policy.ts';
 import type { OperationsConfig } from './operations-config.ts';
+import { parseAttribution, type Attribution } from './attribution.ts';
 // No 0/O or 1/I/L, so a code read out over the phone is hard to mistype.
 const SHORT_CODE_ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
 export function shortCode() {
@@ -9,8 +10,19 @@ export async function digest(value: string) {
   return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value))), b => b.toString(16).padStart(2, '0')).join('');
 }
 type Row = Record<string, string | number | null>;
+// Stores the (server-validated) source on the new reservation. Kept out of the payload hash, so a retry stays a replay.
+async function saveAttribution(db: D1Database, id: string, attribution: Attribution | null) {
+  if (!attribution) return;
+  try {
+    await db.prepare('UPDATE reservations SET source = ?, utm_campaign = ?, utm_medium = ? WHERE id = ?').bind(attribution.source, attribution.campaign, attribution.medium, id).run();
+  } catch {
+    // The booking itself is saved; a missing source only shows up as "unknown" in the statistics.
+    console.error('Reservation source not saved');
+  }
+}
 export async function createBooking(db: D1Database, body: unknown, key: string, now = new Date(),config?:OperationsConfig) {
   if (!/^[a-zA-Z0-9-]{20,100}$/.test(key)) throw new BookingError(400,'INVALID_KEY','Bitte laden Sie das Formular neu.');
+  const attribution = parseAttribution((body as { attribution?: unknown } | null)?.attribution);
   const b = parseBooking(body,config), keyHash = await digest(key), payloadHash = await digest(JSON.stringify(b));
   async function response(row: Row, replayed: boolean) {
     return {ok:true,replayed,reservation:{id:row.id,shortCode:row.short_code,status:row.status,date:row.date,time:row.time,tableId:row.table_id,guestCount:row.guest_count},cancellationToken:await digest(`cancel:${key}:${row.id}`),marketingConsent:Boolean(row.newsletter_opt_in)};
@@ -46,6 +58,7 @@ export async function createBooking(db: D1Database, body: unknown, key: string, 
         db.prepare('UPDATE reservations SET newsletter_synced_at = ? WHERE id = ?').bind(stamp,id),
       ]); } catch { console.error('Reservation newsletter sync pending'); }
     }
+    await saveAttribution(db,id,attribution);
     return response({id,short_code:code,status:'pending',date:b.date,time:b.time,table_id:openTableId,guest_count:b.guestCount,newsletter_opt_in:b.marketingConsent?1:0},false);
   };
   for (const table of bookableTablesFor(config).filter(t => seatsFit(t, b.guestCount, config) && (b.tableId === 'restaurant-choice' || t.id === b.tableId))) {
@@ -77,6 +90,7 @@ export async function createBooking(db: D1Database, body: unknown, key: string, 
         db.prepare('UPDATE reservations SET newsletter_synced_at = ? WHERE id = ?').bind(stamp,id),
       ]); } catch { console.error('Reservation newsletter sync pending'); }
     }
+    await saveAttribution(db,id,attribution);
     return response({id,short_code:code,status:'pending',date:b.date,time:b.time,table_id:table.id,guest_count:b.guestCount,newsletter_opt_in:b.marketingConsent?1:0},false);
   }
   // Customers choosing the restaurant (no specific table) are never turned away: the booking goes in without a table.

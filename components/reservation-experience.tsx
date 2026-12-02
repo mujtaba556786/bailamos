@@ -11,6 +11,7 @@ import { withLocale,type Locale } from "../lib/i18n";
 import type { ReservationLimits } from "../lib/reservation-limits.ts";
 import { firstBookableDay, isBeforeOpening, openingDayLabel } from "../lib/opening-state.ts";
 import { successfulReservationId, trackReservationSuccess } from "../lib/conversion-tracking";
+import { currentAttribution } from "../lib/attribution-store";
 
 // Show 2026-10-30 as 30.10.2026 (de) or 10/30/2026 (en) for guests.
 function displayDate(value: string, locale: Locale) {
@@ -77,7 +78,7 @@ export function ReservationExperience({locale,children,limits}:{locale:Locale;ch
     event.preventDefault();
     if (saving) return;
     setSaving(true); setError("");
-    const payload = JSON.stringify({ date, time: selectedTime, guestCount: guests, tableId: "restaurant-choice", customer: { name: details.name, phone: details.phone, email: details.email }, occasion: details.occasion, dietary: details.dietary, notes: details.notes, marketingConsent: false, website: trap });
+    const payload = JSON.stringify({ date, time: selectedTime, guestCount: guests, tableId: "restaurant-choice", customer: { name: details.name, phone: details.phone, email: details.email }, occasion: details.occasion, dietary: details.dietary, notes: details.notes, marketingConsent: false, website: trap, attribution: currentAttribution(window) });
     let key = attempts.current.get(payload);
     if (!key) { key = crypto.randomUUID(); attempts.current.set(payload, key); }
     try {

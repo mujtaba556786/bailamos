@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { CONSENT_KEY, GA_MEASUREMENT_ID, GTM_CONTAINER_ID } from "../lib/analytics";
+import { currentAttribution } from "../lib/attribution-store";
 
 type Consent = "granted" | "denied" | null;
 
@@ -58,7 +59,7 @@ export function Analytics() {
   return <div role="dialog" aria-label="Cookie-Einstellungen" className="fixed inset-x-4 bottom-4 z-50 mx-auto max-w-xl rounded-2xl bg-[#10261e] p-5 text-sm text-white shadow-2xl">
     <p className="leading-6">Wir messen mit Google, wie unsere Website genutzt wird. Ihre IP-Adresse wird gekürzt. Sie können Ihre Wahl jederzeit ändern. Mehr dazu in der <a href="/datenschutz" className="underline">Datenschutzerklärung</a>. / We use Google to understand how the website is used. IP addresses are shortened. See our <a href="/en/datenschutz" className="underline">privacy policy</a>.</p>
     <div className="mt-4 flex flex-wrap gap-3">
-      <button onClick={() => { saveConsent("granted"); setConsent("granted"); }} className="min-h-11 rounded-full bg-[#a52520] px-5 font-semibold hover:bg-[#bf3029]">Akzeptieren / Accept</button>
+      <button onClick={() => { saveConsent("granted"); currentAttribution(window); setConsent("granted"); }} className="min-h-11 rounded-full bg-[#a52520] px-5 font-semibold hover:bg-[#bf3029]">Akzeptieren / Accept</button>
       <button onClick={() => { saveConsent("denied"); setConsent("denied"); }} className="min-h-11 rounded-full border border-white/30 px-5 hover:bg-white/10">Ablehnen / Decline</button>
     </div>
   </div>;
