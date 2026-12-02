@@ -43,7 +43,9 @@ function guarded(name, blocks, seen = new Set()) {
   return [...blocks.keys()].some((helper) => helper !== name && new RegExp(`\\b${helper}\\s*\\(`).test(body) && guarded(helper, blocks, seen));
 }
 
-const files = await routeFiles();
+// The login route is the one admin route without a session: it checks the key itself (verifyAdminKey).
+const LOGIN_ROUTE = "/api/admin/session/route.ts";
+const files = (await routeFiles()).filter((file) => !file.pathname.endsWith(LOGIN_ROUTE));
 
 test("every /api/admin route file imports a guard and has at least one guarded handler", async () => {
   assert.ok(files.length >= 15, `expected the admin routes, found ${files.length}`);
@@ -73,13 +75,32 @@ test("every exported admin handler is guarded, directly or through a helper in t
 
 test("the admin key check has no default or fallback credential, and wrong keys are refused", async () => {
   const source = await readFile(new URL("../lib/admin-auth.ts", import.meta.url), "utf8");
-  assert.match(source, /adminKey\.length > 0 && sameDigest/);
-  assert.match(source, /staffKey\.length > 0 && sameDigest/);
+  assert.match(source, /adminKey\.length >= MIN_KEY_LENGTH && sameDigest/);
+  assert.match(source, /staffKey\.length >= MIN_KEY_LENGTH && sameDigest/);
+  assert.match(source, /MIN_KEY_LENGTH = 20/);
   assert.match(source, /throw new BookingError\(401, 'UNAUTHORIZED'/);
   assert.match(source, /requireAdmin[\s\S]*!== 'admin'\) throw new BookingError\(403/);
   // No code path may fall back to a literal key or to "admin"/"password" when the variable is missing.
   assert.doesNotMatch(source, /ADMIN_API_KEY\s*\|\|\s*['"][^'"]+['"]/);
   assert.doesNotMatch(source, /STAFF_ADMIN_KEY\s*\|\|\s*['"][^'"]+['"]/);
+});
+
+test("login route: same-origin only, rate limited, checks the key, sets an HttpOnly session cookie", async () => {
+  const source = await readFile(new URL(`../app${LOGIN_ROUTE}`, import.meta.url), "utf8");
+  for (const needle of [/requireSameOrigin\(request\)/, /adminRateLimit\(env\.DB, request, 'login'\)/, /verifyAdminKey\(request, key\)/, /sessionCookie\(token\)/, /destroySession\(env\.DB, request\)/]) assert.match(source, needle);
+  const session = await readFile(new URL("../lib/admin-session.ts", import.meta.url), "utf8");
+  assert.match(session, /HttpOnly; Secure; SameSite=Strict/);
+  assert.match(session, /__Host-bailamos_admin/);
+});
+
+test("the browser never sends or stores the admin key (no x-admin-key header, no sessionStorage)", async () => {
+  const hits = [];
+  for (const dir of ["app", "components", "lib"]) for (const file of await readdir(new URL(`../${dir}/`, import.meta.url), { recursive: true })) {
+    if (!/\.(tsx?|mjs)$/.test(file)) continue;
+    const text = await readFile(new URL(`../${dir}/${file}`, import.meta.url), "utf8");
+    if (/x-admin-key|bailamos-admin-key|sessionStorage/.test(text)) hits.push(`${dir}/${file}`);
+  }
+  assert.deepEqual(hits, []);
 });
 
 test("no source file falls back to a hard-coded admin or staff key", async () => {

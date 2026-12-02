@@ -27,7 +27,7 @@ export function AdminStatistics({ adminKey }: { adminKey: string }) {
     let active = true;
     setLoading(true);
     setError("");
-    fetch(`/api/admin/reservations?from=${from}&to=${to}`, { headers: { "x-admin-key": adminKey } })
+    fetch(`/api/admin/reservations?from=${from}&to=${to}`)
       .then(async response => {
         const result = await response.json() as { error?: string; reservations?: Row[] };
         if (!response.ok) throw new Error(result.error || "Statistik konnte nicht geladen werden.");

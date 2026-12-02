@@ -14,6 +14,7 @@ import {
 import { buildMessage } from "../lib/mail.ts";
 import { GET as sendState, POST as send } from "../app/api/admin/newsletter/send/route.ts";
 import { GET as listRoute } from "../app/api/admin/newsletter/route.ts";
+import { primeSessions, sessionHeaders } from "./helpers/admin-session.mjs";
 
 const ADMIN = "test-admin-key-0123456789", STAFF = "test-staff-key-0123456789";
 const T0 = new Date("2026-12-01T17:00:00Z");
@@ -37,6 +38,7 @@ async function freshDb({ confirmed = 0, pending = 0, unsubscribed = 0 } = {}) {
   for (let i = 1; i <= pending; i++) await add(`pending${i}@example.invalid`, "pending");
   for (let i = 1; i <= unsubscribed; i++) await add(`gone${i}@example.invalid`, "unsubscribed");
   env.DB = db; env.ADMIN_API_KEY = ADMIN; env.STAFF_ADMIN_KEY = STAFF;
+  await primeSessions(db);
   return db;
 }
 
@@ -54,7 +56,7 @@ async function runToEnd(db, id, now = T0) {
 const recipients = () => globalThis.__mails.map((mail) => mail.to);
 const limitError = () => Object.assign(new Error("SMTP unexpected reply 450"), { code: 450 });
 const req = (method, body, key = ADMIN, path = "/api/admin/newsletter/send") =>
-  new Request(`http://test${path}`, { method, headers: { "x-admin-key": key, "content-type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
+  new Request(`http://test${path}`, { method, headers: { ...sessionHeaders(`http://test${path}`, key), "content-type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
 
 test("a campaign reaches every confirmed subscriber exactly once, in batches, and only confirmed ones", async () => {
   const db = await freshDb({ confirmed: 45, pending: 3, unsubscribed: 2 });

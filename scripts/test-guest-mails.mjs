@@ -11,6 +11,7 @@ import { createBooking, changeStatus, cancelBooking } from "../lib/booking-servi
 import { sendReservationMail, esc } from "../lib/reservation-mail.ts";
 import { GET, PATCH, POST } from "../app/api/admin/reservations/route.ts";
 import { POST as guestCancel } from "../app/api/reservations/cancel/route.ts";
+import { primeSessions, sessionHeaders } from "./helpers/admin-session.mjs";
 
 const ADMIN = "test-admin-key-0123456789", STAFF = "test-staff-key-0123456789";
 const now = new Date("2026-11-22T10:00:00Z");
@@ -29,6 +30,7 @@ async function freshDb() {
     for (const statement of sql.split("--> statement-breakpoint").filter((value) => value.trim())) await db.prepare(statement).run();
   }
   env.DB = db; env.ADMIN_API_KEY = ADMIN; env.STAFF_ADMIN_KEY = STAFF;
+  await primeSessions(db);
   return db;
 }
 let counter = 0;
@@ -37,7 +39,7 @@ async function book(db, overrides = {}) {
   const body = { date: DATE, time: "19:00", guestCount: 2, tableId: "restaurant-choice", customer: { name: "Test Guest", phone: `+4917000000${String(counter).padStart(2, "0")}`, email: `guest${counter}@example.com` }, occasion: "", dietary: "", notes: "", marketingConsent: false, ...overrides };
   return createBooking(db, body, `test-key-${counter}-${"x".repeat(20)}`, now, noTables);
 }
-const admin = (method, url, body, key = ADMIN) => new Request(`http://test${url}`, { method, headers: { "x-admin-key": key, "content-type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
+const admin = (method, url, body, key = ADMIN) => new Request(`http://test${url}`, { method, headers: { ...sessionHeaders(`http://test${url}`, key), "content-type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
 const patch = (id, status, version, extra = {}) => PATCH(admin("PATCH", "/api/admin/reservations", { id, status, version, ...extra }));
 const events = async (id) => (await (await GET(admin("GET", `/api/admin/reservations?id=${id}`))).json());
 const mailEvents = (detail) => detail.events.filter((event) => event.actor === "system" && event.reason.startsWith("E-Mail")).map((event) => event.reason);

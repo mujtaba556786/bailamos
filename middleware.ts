@@ -21,7 +21,7 @@ const securityHeaders={
     "img-src 'self' data: blob: https:",
     "media-src 'self' blob: https:",
     "font-src 'self' data:",
-    "connect-src 'self' https://www.google-analytics.com https://analytics.google.com https://*.google-analytics.com https://www.googletagmanager.com https://*.googletagmanager.com https://www.facebook.com https://connect.facebook.net https://www.google.com https://googleads.g.doubleclick.net https://www.googleadservices.com",
+    "connect-src 'self' https://www.google-analytics.com https://analytics.google.com https://*.google-analytics.com https://www.googletagmanager.com https://*.googletagmanager.com https://www.facebook.com https://connect.facebook.net https://www.google.com https://googleads.g.doubleclick.net https://www.googleadservices.com https://*.doubleclick.net",
     "frame-src https://www.googletagmanager.com https://td.doubleclick.net",
     "object-src 'none'",
     "base-uri 'self'",

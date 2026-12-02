@@ -39,7 +39,8 @@
     "test:google-reviews": "node --test --experimental-test-coverage --test-coverage-include=lib/google-reviews.ts scripts/test-google-reviews.mjs",
     "test:newsletter-send": "node --import ./scripts/test-hooks/register.mjs --test --experimental-test-coverage --test-coverage-include=lib/newsletter-send.ts --test-coverage-include=app/api/admin/newsletter/send/route.ts --test-coverage-include=app/api/admin/newsletter/route.ts scripts/test-newsletter-send.mjs",
     "test:conversion-tracking": "node --import ./scripts/test-hooks/register.mjs --test --experimental-test-coverage --test-coverage-include=lib/conversion-tracking.ts scripts/test-conversion-tracking.mjs",
-    "test:attribution": "node --import ./scripts/test-hooks/register.mjs --test --experimental-test-coverage --test-coverage-include=lib/attribution.ts --test-coverage-include=lib/attribution-store.ts --test-coverage-include=lib/source-report.ts --test-coverage-include=app/api/admin/sources/route.ts scripts/test-attribution.mjs"
+    "test:attribution": "node --import ./scripts/test-hooks/register.mjs --test --experimental-test-coverage --test-coverage-include=lib/attribution.ts --test-coverage-include=lib/attribution-store.ts --test-coverage-include=lib/source-report.ts --test-coverage-include=app/api/admin/sources/route.ts scripts/test-attribution.mjs",
+    "test:admin-session": "node --import ./scripts/test-hooks/register.mjs --test --experimental-test-coverage --test-coverage-include=lib/admin-session.ts --test-coverage-include=lib/admin-auth.ts --test-coverage-include=lib/upload-queue.ts --test-coverage-include=app/api/admin/session/route.ts --test-coverage-include=lib/admin-rate-limit.ts scripts/test-admin-session.mjs"
   },
   "dependencies": {
     "drizzle-orm": "0.45.2",

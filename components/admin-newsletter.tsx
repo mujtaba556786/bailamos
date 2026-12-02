@@ -59,12 +59,12 @@ export function AdminNewsletter({ adminKey }: { adminKey: string }) {
     if (!adminKey) return;
     let isCurrent = true;
     Promise.all([
-      fetch("/api/admin/newsletter", { headers: { "x-admin-key": adminKey } }).then(async response => {
+      fetch("/api/admin/newsletter").then(async response => {
         const result = await response.json() as { error?: string; subscribers?: Subscriber[]; campaigns?: Campaign[] };
         if (!response.ok) throw new Error(result.error || "Abonnenten konnten nicht geladen werden.");
         return result;
       }),
-      fetch("/api/admin/newsletter/send", { headers: { "x-admin-key": adminKey } }).then(async response => response.ok ? await response.json() as SendResult : {}),
+      fetch("/api/admin/newsletter/send").then(async response => response.ok ? await response.json() as SendResult : {}),
     ])
       .then(([list, state]) => {
         if (!isCurrent) return;
@@ -120,7 +120,7 @@ export function AdminNewsletter({ adminKey }: { adminKey: string }) {
   async function post(payload: Record<string, unknown>) {
     const response = await fetch("/api/admin/newsletter/send", {
       method: "POST",
-      headers: { "content-type": "application/json", "x-admin-key": adminKey },
+      headers: { "content-type": "application/json" },
       body: JSON.stringify(payload),
     });
     const result = await response.json() as SendResult;

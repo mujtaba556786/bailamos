@@ -16,6 +16,7 @@ import { defaultOperations } from "../lib/operations-config.ts";
 import { getMarketingContent, saveMarketingContent } from "../lib/marketing-content.ts";
 import { POST as book } from "../app/api/reservations/route.ts";
 import { GET as sources } from "../app/api/admin/sources/route.ts";
+import { primeSessions, sessionHeaders } from "./helpers/admin-session.mjs";
 
 const FB = "https://bailamos-waldcafe.de/?utm_source=facebook&utm_medium=paid&utm_campaign=weihnachten2026";
 const GA = "https://bailamos-waldcafe.de/?utm_source=google&utm_medium=cpc&utm_campaign=weihnachten2026";
@@ -172,6 +173,7 @@ async function freshDb() {
     for (const st of sql.split("--> statement-breakpoint").filter((v) => v.replace(/--.*$/gm, "").trim())) await db.prepare(st).run();
   }
   env.DB = db; env.ADMIN_API_KEY = ADMIN; env.STAFF_ADMIN_KEY = STAFF;
+  await primeSessions(db);
   return db;
 }
 let n = 0;
@@ -203,7 +205,7 @@ test("end to end: booking via each ad URL, then the admin card shows exactly tho
   await db.prepare("UPDATE reservations SET status = 'confirmed' WHERE id = ?").bind(fb.reservation.id).run();
   await db.prepare("UPDATE reservations SET status = 'cancelled' WHERE id = ?").bind(ga.reservation.id).run();
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Berlin" }).format(new Date());
-  const get = (query, key = ADMIN) => sources(new Request(`https://bailamos-waldcafe.de/api/admin/sources?${query}`, { headers: { "x-admin-key": key } }));
+  const get = (query, key = ADMIN) => sources(new Request(`https://bailamos-waldcafe.de/api/admin/sources?${query}`, { headers: sessionHeaders("https://bailamos-waldcafe.de/", key) }));
   assert.equal((await get(`from=${today}&to=${today}`, "")).status, 401);
   assert.equal((await get(`from=${today}&to=${today}`, STAFF)).status, 403, "staff never see marketing data");
   const report = await (await get(`from=2026-11-01&to=${today}`)).json();

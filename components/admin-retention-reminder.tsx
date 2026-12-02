@@ -8,7 +8,7 @@ import { retentionReminderText, type RetentionStatus } from "../lib/reservation-
 
 async function fetchStatus(adminKey: string): Promise<RetentionStatus | null> {
   try {
-    const response = await fetch("/api/admin/retention", { headers: { "x-admin-key": adminKey } });
+    const response = await fetch("/api/admin/retention");
     return response.ok ? await response.json() as RetentionStatus : null;
   } catch { return null; } // reminder is optional; the tab works without it
 }
@@ -29,7 +29,7 @@ export function AdminRetentionReminder({ adminKey }: { adminKey: string }) {
   async function run() {
     setBusy(true); setError("");
     try {
-      const response = await fetch("/api/admin/retention", { method: "POST", headers: { "x-admin-key": adminKey } });
+      const response = await fetch("/api/admin/retention", { method: "POST", });
       const result = await response.json() as RetentionStatus & { error?: string };
       if (!response.ok) throw new Error(result.error || "Löschen fehlgeschlagen.");
       setMessage(`${result.anonymised} ${result.anonymised === 1 ? "Reservierung" : "Reservierungen"} bereinigt.`);
