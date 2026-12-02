@@ -56,7 +56,9 @@ export default function Admin(){
   const [cardError,setCardError]=useState<{id:string;message:string}|null>(null);
   // Which tabs this key may open (admin: all; staff: the tabs the admin ticked).
   const [access,setAccess]=useState<{tabs:string[];role?:string}>({tabs:[]});
-  useEffect(()=>{if(!key)return;void (async()=>{try{const response=await fetch("/api/admin/me",{headers:{"x-admin-key":key}});const result=await response.json() as {tabs:string[];role?:string};if(response.ok)setAccess({tabs:result.tabs,role:result.role})}catch{}})()},[key]);
+  useEffect(()=>{if(!key)return;void (async()=>{try{const response=await fetch("/api/admin/me");const result=await response.json() as {tabs:string[];role?:string};if(response.ok)setAccess({tabs:result.tabs,role:result.role})}catch{}})()},[key]);
+  // False until the server has said whether a login session exists (avoids flashing the login form on reload).
+  const [sessionChecked,setSessionChecked]=useState(false);
   const [view,setView]=useState<"reservations"|"statistics"|"newsletter"|"content"|"menu"|"operations"|"seo"|"studio">("reservations");
   // Website-Inhalte reports unsaved changes, so switching admin tabs can ask first instead of losing them.
   const [contentDirty,setContentDirty]=useState(false),[pendingView,setPendingView]=useState<typeof view|null>(null);
@@ -64,33 +66,34 @@ export default function Admin(){
   // Optional filters for the reservation list: an empty range means the single day above.
   const [rangeFrom,setRangeFrom]=useState(""),[rangeTo,setRangeTo]=useState(""),[statusFilter,setStatusFilter]=useState("");
 
-  useEffect(()=>{const saved=sessionStorage.getItem("bailamos-admin-key");if(saved){setKey(saved)}const requested=new URLSearchParams(window.location.search).get("view");if(requested==="studio"&&ADMIN_FEATURES.marketingStudio)setView("studio")},[]);
+  // The login lives in an HttpOnly session cookie (not readable here); /api/admin/me tells whether it is still valid.
+  useEffect(()=>{void fetch("/api/admin/me").then(response=>{if(response.ok)setKey("session")}).catch(()=>{}).finally(()=>setSessionChecked(true));const requested=new URLSearchParams(window.location.search).get("view");if(requested==="studio"&&ADMIN_FEATURES.marketingStudio)setView("studio")},[]);
 
   const api=useCallback(async(url:string,options:RequestInit={})=>{
-    const response=await fetch(url,{...options,headers:{...options.headers,"x-admin-key":key||draftKey}});
+    const response=await fetch(url,{...options,headers:{...options.headers}});
     const result=await response.json() as {error?:string;reservations?:Reservation[];reservation?:Reservation;events?:Event[]};
     if(!response.ok)throw Object.assign(new Error(result.error||"Die Anfrage ist fehlgeschlagen."),{status:response.status});
     return result;
-  },[key,draftKey]);
+  },[]);
 
   const load=useCallback(async(chosenDate=date,accessKey=key)=>{
     if(!accessKey)return;
     setLoading(true);setError("");
     try{
       const scope=rangeFrom&&rangeTo?`from=${rangeFrom}&to=${rangeTo}`:`date=${chosenDate}`;
-      const response=await fetch(`/api/admin/reservations?${scope}`,{headers:{"x-admin-key":accessKey}});
+      const response=await fetch(`/api/admin/reservations?${scope}`);
       const result=await response.json() as {error?:string;reservations?:Reservation[]};
       if(!response.ok)throw Object.assign(new Error(result.error||"Reservierungen konnten nicht geladen werden."),{status:response.status});
       setReservations(result.reservations||[]);
     }catch(cause){
-      if((cause as {status?:number}).status===401){sessionStorage.removeItem("bailamos-admin-key");setKey("");}
+      if((cause as {status?:number}).status===401){setKey("");}
       setError(cause instanceof Error?cause.message:"Reservierungen konnten nicht geladen werden.");
     }finally{setLoading(false);setAuthorizing(false)}
   },[date,key,rangeFrom,rangeTo]);
 
   const loadPending=useCallback(async(accessKey=key)=>{
     if(!accessKey)return;
-    try{const response=await fetch("/api/admin/reservations?pending=1",{headers:{"x-admin-key":accessKey}});const result=await response.json() as {reservations?:Reservation[]};if(response.ok)setPending(result.reservations||[])}catch{}
+    try{const response=await fetch("/api/admin/reservations?pending=1");const result=await response.json() as {reservations?:Reservation[]};if(response.ok)setPending(result.reservations||[])}catch{}
   },[key]);
 
   useEffect(()=>{if(!key)return;void load(date,key);void loadPending(key);const timer=window.setInterval(()=>{void load(date,key);void loadPending(key)},30000);return()=>window.clearInterval(timer)},[key,date,load,loadPending]);
@@ -98,10 +101,11 @@ export default function Admin(){
   async function signIn(event:React.FormEvent){
     event.preventDefault();setAuthorizing(true);setError("");
     try{
-      const response=await fetch(`/api/admin/reservations?date=${date}`,{headers:{"x-admin-key":draftKey}});
-      const result=await response.json() as {error?:string;reservations?:Reservation[]};
+      // The key is sent once; the server answers with an HttpOnly session cookie and the key is forgotten here.
+      const response=await fetch("/api/admin/session",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({key:draftKey})});
+      const result=await response.json() as {error?:string};
       if(!response.ok)throw new Error(result.error||"Zugang nicht möglich.");
-      sessionStorage.setItem("bailamos-admin-key",draftKey);setReservations(result.reservations||[]);setKey(draftKey);setDraftKey("");
+      setDraftKey("");setKey("session");
     }catch(cause){setError(cause instanceof Error?cause.message:"Zugang nicht möglich.");}
     finally{setAuthorizing(false)}
   }
@@ -145,11 +149,12 @@ export default function Admin(){
   const active=reservations.filter(item=>!["declined","cancelled","completed","no_show"].includes(item.status));
   const counts={pending:reservations.filter(item=>item.status==="pending").length,confirmed:reservations.filter(item=>item.status==="confirmed").length,guests:active.reduce((sum,item)=>sum+item.guest_count,0)};
 
-  if(!key)return <main className="grid min-h-screen place-items-center bg-[#0b1712] px-5 text-[#f5e8d3]"><section className="w-full max-w-md rounded-[2rem] border border-[#c68a3b]/30 bg-white/5 p-7 shadow-2xl sm:p-9"><a href="/" className="flex items-center gap-3"><Image src="/bailamos-logo.jpg" width={52} height={52} alt="Bailamos" className="h-12 w-12 rounded-full object-cover"/><div><p className="font-display text-2xl">BAILAMOS</p><p className="text-sm text-white/45">Restaurantverwaltung</p></div></a><span className="mt-10 grid h-12 w-12 place-items-center rounded-full bg-[#d6a45f] text-[#10261e]"><ShieldCheck size={24}/></span><h1 className="font-display mt-5 text-4xl">Sicherer Zugang</h1><p className="mt-3 text-base leading-7 text-white/60">Geben Sie den Administrationsschlüssel ein. Er bleibt nur für diese Browsersitzung gespeichert.</p><form onSubmit={signIn} className="mt-7"><label className="grid gap-2 text-base">Administrationsschlüssel<div className="flex min-h-14 items-center gap-3 rounded-xl border border-white/15 bg-black/20 px-4"><KeyRound size={18} className="text-[#d6a45f]"/><input required type="password" autoComplete="current-password" value={draftKey} onChange={e=>setDraftKey(e.target.value)} className="min-w-0 flex-1 bg-transparent outline-none" /></div></label>{error&&<p role="alert" className="mt-4 rounded-xl bg-red-950/40 p-4 text-red-200">{error}</p>}<button disabled={authorizing} className="button-primary mt-6 w-full">{authorizing?<Loader2 className="animate-spin" size={18}/>:<KeyRound size={18}/>}Dashboard öffnen</button></form></section></main>;
+  if(!key&&!sessionChecked)return <main aria-busy="true" className="grid min-h-screen place-items-center bg-[#0b1712] text-[#f5e8d3]/60"><Loader2 className="animate-spin" size={28}/></main>;
+  if(!key)return <main className="grid min-h-screen place-items-center bg-[#0b1712] px-5 text-[#f5e8d3]"><section className="w-full max-w-md rounded-[2rem] border border-[#c68a3b]/30 bg-white/5 p-7 shadow-2xl sm:p-9"><a href="/" className="flex items-center gap-3"><Image src="/bailamos-logo.jpg" width={52} height={52} alt="Bailamos" className="h-12 w-12 rounded-full object-cover"/><div><p className="font-display text-2xl">BAILAMOS</p><p className="text-sm text-white/45">Restaurantverwaltung</p></div></a><span className="mt-10 grid h-12 w-12 place-items-center rounded-full bg-[#d6a45f] text-[#10261e]"><ShieldCheck size={24}/></span><h1 className="font-display mt-5 text-4xl">Sicherer Zugang</h1><p className="mt-3 text-base leading-7 text-white/60">Geben Sie den Administrationsschlüssel ein. Er wird nicht im Browser gespeichert; die Anmeldung gilt 12 Stunden auf diesem Gerät.</p><form onSubmit={signIn} className="mt-7"><label className="grid gap-2 text-base">Administrationsschlüssel<div className="flex min-h-14 items-center gap-3 rounded-xl border border-white/15 bg-black/20 px-4"><KeyRound size={18} className="text-[#d6a45f]"/><input required type="password" autoComplete="current-password" value={draftKey} onChange={e=>setDraftKey(e.target.value)} className="min-w-0 flex-1 bg-transparent outline-none" /></div></label>{error&&<p role="alert" className="mt-4 rounded-xl bg-red-950/40 p-4 text-red-200">{error}</p>}<button disabled={authorizing} className="button-primary mt-6 w-full">{authorizing?<Loader2 className="animate-spin" size={18}/>:<KeyRound size={18}/>}Dashboard öffnen</button></form></section></main>;
 
   return <main className="min-h-screen bg-[#f4f0e8] text-[#10261e]">
     <header className="border-b border-[#10261e]/10 bg-[#0b1712] px-4 py-4 text-[#f5e8d3] sm:px-8">
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-5"><a href="/" className="flex items-center gap-3"><Image src="/bailamos-logo.jpg" width={48} height={48} alt="Bailamos" className="h-11 w-11 rounded-full object-cover"/><div><p className="font-display text-xl">BAILAMOS</p><p className="text-xs text-white/45">{ADMIN_TAB_LABELS[view]}</p></div></a><button onClick={()=>{sessionStorage.removeItem("bailamos-admin-key");setKey("");setReservations([])}} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/20 px-4 text-sm text-white/70 hover:bg-white/10"><LogOut size={17}/> <span className="hidden sm:inline">Abmelden</span></button></div>
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-5"><a href="/" className="flex items-center gap-3"><Image src="/bailamos-logo.jpg" width={48} height={48} alt="Bailamos" className="h-11 w-11 rounded-full object-cover"/><div><p className="font-display text-xl">BAILAMOS</p><p className="text-xs text-white/45">{ADMIN_TAB_LABELS[view]}</p></div></a><button onClick={()=>{void fetch("/api/admin/session",{method:"DELETE"}).finally(()=>{setKey("");setReservations([])})}} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/20 px-4 text-sm text-white/70 hover:bg-white/10"><LogOut size={17}/> <span className="hidden sm:inline">Abmelden</span></button></div>
     </header>
     <AdminSiteStatus adminKey={key}/>
     <nav aria-label="Verwaltungsbereiche" className="border-b border-[#10261e]/10 bg-white px-4 sm:px-8"><div className="mx-auto flex max-w-7xl gap-1 overflow-x-auto py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">{[["reservations","Reservierungen"],["statistics","Statistik"],["newsletter","E-Mail"],["content","Website-Inhalte"],["studio","Marketing Studio"],["menu","Speisekarte"],["operations","Kapazität & Einstellungen"],["seo","SEO & AI"]].filter(([id])=>access.tabs.includes(id)&&(id!=="studio"||ADMIN_FEATURES.marketingStudio)).map(([id,label])=><button key={id} onClick={()=>openView(id as typeof view)} aria-current={view===id?"page":undefined} className={`inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full px-5 text-sm font-semibold ${view===id?"bg-[#10261e] text-white":"text-[#10261e]/60 hover:bg-[#f4f0e8]"}`}>{label}{id==="reservations"&&pending.length>0&&<span className="rounded-full bg-[#E8A33D] px-2 py-0.5 text-xs font-bold text-[#13241C]" aria-label={`${pending.length} offene Anfragen`}>{pending.length}</span>}</button>)}</div></nav>

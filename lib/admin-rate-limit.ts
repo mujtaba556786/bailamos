@@ -6,7 +6,8 @@ import { digest } from "./booking-service.ts";
 // booking: each new online booking sends emails and a Telegram alert, so a script must not be able to flood them.
 // lookup: checks of a personal booking link (id + token) per visitor; cancel: cancellations, which send an email.
 // newsletter: starting a send to all subscribers; testmail: single test emails from the E-Mail tab.
-export const ADMIN_LIMITS = { upload: 60, publish: 120, booking: 8, lookup: 30, cancel: 20, newsletter: 10, testmail: 20 } as const;
+// upload: signed-in admins only (a menu import uploads 150+ photos at once); login: attempts per visitor (wrong keys are limited separately).
+export const ADMIN_LIMITS = { upload: 300, publish: 120, booking: 8, lookup: 30, cancel: 20, newsletter: 10, testmail: 20, login: 20 } as const;
 export type AdminAction = keyof typeof ADMIN_LIMITS;
 const HOUR = 3600;
 
@@ -28,6 +29,7 @@ export async function adminRateLimit(db: D1Database | undefined, request: Reques
   if (count > ADMIN_LIMITS[action]) {
     const messages: Record<AdminAction, string> = {
       upload: "Zu viele Uploads in kurzer Zeit. Bitte in einer Stunde erneut versuchen.",
+      login: "Zu viele Anmeldeversuche. Bitte in einer Stunde erneut versuchen.",
       publish: "Zu viele Veröffentlichungen in kurzer Zeit. Bitte später erneut versuchen.",
       booking: "Zu viele Reservierungen in kurzer Zeit. Bitte rufen Sie uns an. / Too many reservations in a short time. Please call us.",
       lookup: "Zu viele Abfragen in kurzer Zeit. Bitte in einer Stunde erneut versuchen. / Too many lookups in a short time. Please try again in an hour.",

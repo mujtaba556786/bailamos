@@ -9,6 +9,7 @@ import { GET, POST } from "../app/api/admin/retention/route.ts";
 import { retentionReminderText } from "../lib/reservation-retention-ui.ts";
 import { retentionCutoff } from "../lib/reservation-retention.ts";
 import { berlinDate } from "../lib/booking-policy.ts";
+import { primeSessions, sessionHeaders } from "./helpers/admin-session.mjs";
 
 const ADMIN = "test-admin-key-0123456789", STAFF = "test-staff-key-0123456789";
 const instances = [];
@@ -23,11 +24,12 @@ async function freshDb() {
     for (const statement of sql.split("--> statement-breakpoint").filter((value) => value.trim())) await db.prepare(statement).run();
   }
   env.DB = db; env.ADMIN_API_KEY = ADMIN; env.STAFF_ADMIN_KEY = STAFF;
+  await primeSessions(db);
   return db;
 }
 const add = (db, id, date) => db.prepare(`INSERT INTO reservations (id,status,date,time,guest_count,table_id,customer_name,customer_phone,customer_email,notes,created_at,updated_at)
   VALUES (?,'confirmed',?,'18:00',2,'t1','Gast','+49 1','g@example.test','Notiz','2026-01-01','2026-01-01')`).bind(id, date).run();
-const call = (handler, method, key = ADMIN) => handler(new Request("http://test/api/admin/retention", { method, headers: { "x-admin-key": key } }));
+const call = (handler, method, key = ADMIN) => handler(new Request("http://test/api/admin/retention", { method, headers: sessionHeaders("http://test/api/admin/retention", key) }));
 const shift = (days) => { const d = new Date(`${berlinDate()}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + days); return d.toISOString().slice(0, 10); };
 
 test("only the owner key may count or clear; staff and wrong keys are refused", async () => {

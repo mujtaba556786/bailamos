@@ -34,7 +34,7 @@ export function AdminSourceCard({ adminKey }: { adminKey: string }) {
     if (!adminKey || !from || !to || from > to) return;
     let active = true;
     const query = new URLSearchParams({ from, to, ...(campaign ? { campaign } : {}) });
-    fetch(`/api/admin/sources?${query}`, { headers: { "x-admin-key": adminKey } })
+    fetch(`/api/admin/sources?${query}`)
       .then(async response => {
         const result = await response.json() as Report & { error?: string };
         if (response.status === 403) { if (active) setHidden(true); return; }

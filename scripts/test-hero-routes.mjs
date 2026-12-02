@@ -10,7 +10,16 @@ if (!/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(BASE)) throw new Error("t
 
 let reachable = true;
 before(async () => { try { await fetch(`${BASE}/`); } catch { reachable = false; } });
-const call = (path, options = {}, key) => fetch(`${BASE}${path}`, { ...options, headers: { ...(options.headers || {}), ...(key ? { "x-admin-key": key } : {}) } });
+// The admin API uses a login session: log in once per key and reuse the HttpOnly cookie.
+const cookies = new Map();
+async function cookieFor(key) {
+  if (!cookies.has(key)) {
+    const response = await fetch(`${BASE}/api/admin/session`, { method: "POST", headers: { "content-type": "application/json", origin: BASE }, body: JSON.stringify({ key }) });
+    cookies.set(key, (response.headers.get("set-cookie") || "").split(";")[0]);
+  }
+  return cookies.get(key);
+}
+const call = async (path, options = {}, key) => fetch(`${BASE}${path}`, { ...options, headers: { ...(options.headers || {}), origin: BASE, ...(key ? { cookie: await cookieFor(key) } : {}) } });
 const denied = (status) => status === 401 || status === 429; // 429: too many wrong keys from this machine, also a refusal
 const png = () => new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, ...new Array(56).fill(0)]);
 

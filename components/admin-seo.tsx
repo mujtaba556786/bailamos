@@ -10,7 +10,7 @@ export function AdminSeo({adminKey}:{adminKey:string}){
  const [content,setContent]=useState<SeoContent|null>(null),[version,setVersion]=useState(0),[language,setLanguage]=useState<"de"|"en">("de"),[aiConfigured,setAiConfigured]=useState(false),[loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[working,setWorking]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
  // Stored areas that are no longer allowed: removed on load and shown once, so a save never fails on them.
  const [droppedAreas,setDroppedAreas]=useState<string[]>([]);
- async function request(url:string,options:RequestInit={}){const response=await fetch(url,{...options,headers:{...options.headers,"x-admin-key":adminKey}}),result=await response.json();if(!response.ok)throw new Error(result.error||"Anfrage fehlgeschlagen.");return result}
+ async function request(url:string,options:RequestInit={}){const response=await fetch(url,{...options,headers:{...options.headers}}),result=await response.json();if(!response.ok)throw new Error(result.error||"Anfrage fehlgeschlagen.");return result}
  async function load(){setLoading(true);try{const result=await request("/api/admin/seo");const areas=cleanServiceAreas(result.content.serviceAreas||[]);setContent({...result.content,serviceAreas:areas.kept});setDroppedAreas(areas.dropped);setVersion(result.version);setAiConfigured(result.aiConfigured)}catch(e){setError(e instanceof Error?e.message:"SEO-Daten konnten nicht geladen werden.")}finally{setLoading(false)}}
  useEffect(()=>{void load()},[]);
  function change(fn:(copy:SeoContent)=>void){if(!content)return;const copy=structuredClone(content);fn(copy);setContent(copy);setNotice("")}

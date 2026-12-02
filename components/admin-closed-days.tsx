@@ -16,7 +16,7 @@ export function AdminClosedDays({ adminKey, embedded = false }: { adminKey: stri
   const [notice, setNotice] = useState("");
 
   async function request(url: string, options: RequestInit = {}): Promise<any> {
-    const response = await fetch(url, { ...options, headers: { ...options.headers, "x-admin-key": adminKey } });
+    const response = await fetch(url, { ...options, headers: { ...options.headers } });
     const result = (await response.json()) as any;
     if (!response.ok) throw new Error(result.error || "Änderung fehlgeschlagen.");
     return result;

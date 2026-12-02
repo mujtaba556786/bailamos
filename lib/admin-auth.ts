@@ -3,12 +3,16 @@ import { BookingError } from './booking-policy.ts';
 import { digest } from './booking-service.ts';
 import { getOperations } from './operations-config.ts';
 import { ADMIN_TABS, keyMayOpen, type AdminTab } from './admin-tabs.ts';
+import { requireSameOrigin, sessionRole } from './admin-session.ts';
 
-// Every admin API route checks the x-admin-key header through this file.
-// Two keys exist: the admin key (everything) and the staff key (only the tabs the admin allows).
+// Every admin API route checks the login session through this file (see lib/admin-session.ts).
+// The admin key (everything) or the staff key (only the tabs the admin allows) is typed once at login
+// (POST /api/admin/session); afterwards the browser only holds an HttpOnly session cookie.
 // Wrong keys are counted per visitor per hour, so a guessing run is stopped after a few tries.
 const MAX_FAILURES_PER_HOUR = 10;
 const HOUR = 3600;
+// Keys shorter than this are refused, so a weak key cannot be used even if it is still set in Cloudflare.
+export const MIN_KEY_LENGTH = 20;
 
 // Compares two hex digests in constant time, so the response time does not reveal how much of the key matched.
 function sameDigest(a: string, b: string) {
@@ -17,11 +21,14 @@ function sameDigest(a: string, b: string) {
   return difference === 0;
 }
 
-// Returns 'admin' or 'staff' for a valid key; otherwise counts the failure and throws.
-async function resolveRole(request: Request): Promise<'admin' | 'staff'> {
+async function failureKey(request: Request) {
+  return `admin:${await digest(`admin:${request.headers.get('cf-connecting-ip') || 'unknown'}`)}`;
+}
+
+// Login check: returns 'admin' or 'staff' for a valid key; otherwise counts the failure and throws.
+export async function verifyAdminKey(request: Request, given: string): Promise<'admin' | 'staff'> {
   const db = env.DB;
-  const ip = request.headers.get('cf-connecting-ip') || 'unknown';
-  const key = `admin:${await digest(`admin:${ip}`)}`;
+  const key = await failureKey(request);
   const window = Math.floor(Date.now() / 1000 / HOUR);
   // The limiter fails open: if its table is unavailable, the key check below still decides access.
   if (db) {
@@ -34,16 +41,26 @@ async function resolveRole(request: Request): Promise<'admin' | 'staff'> {
       console.error('Admin attempt limiter unavailable');
     }
   }
-  const given = await digest(request.headers.get('x-admin-key') || '');
+  const givenDigest = await digest(given || '');
   const adminKey = env.ADMIN_API_KEY || '';
-  if (adminKey.length > 0 && sameDigest(given, await digest(adminKey))) return 'admin';
+  if (adminKey.length >= MIN_KEY_LENGTH && sameDigest(givenDigest, await digest(adminKey))) return 'admin';
   const staffKey = env.STAFF_ADMIN_KEY || '';
-  if (staffKey.length > 0 && sameDigest(given, await digest(staffKey))) return 'staff';
+  if (staffKey.length >= MIN_KEY_LENGTH && sameDigest(givenDigest, await digest(staffKey))) return 'staff';
+  if (adminKey && adminKey.length < MIN_KEY_LENGTH) console.error('ADMIN_API_KEY is too short and is refused; set a new one with wrangler secret put');
   if (db) {
     await db.prepare(`INSERT INTO admin_auth_failures (key, window, count) VALUES (?, ?, 1)
       ON CONFLICT(key, window) DO UPDATE SET count = count + 1`).bind(key, window).run().catch(() => console.error('Admin attempt limiter unavailable'));
   }
   throw new BookingError(401, 'UNAUTHORIZED', 'Nicht autorisiert.');
+}
+
+// Every admin API request: a valid session cookie, and for changes a request from this site (CSRF).
+async function resolveRole(request: Request): Promise<'admin' | 'staff'> {
+  if (!env.DB) throw new Error('Missing DB');
+  const role = await sessionRole(env.DB, request);
+  if (!role) throw new BookingError(401, 'UNAUTHORIZED', 'Nicht angemeldet. Bitte erneut anmelden.');
+  requireSameOrigin(request);
+  return role;
 }
 
 // Only the admin key passes.

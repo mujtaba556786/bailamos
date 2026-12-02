@@ -59,7 +59,7 @@ export function AdminContent({ adminKey, onDirtyChange }: { adminKey: string; on
   const savedIds = useMemo(() => new Set(saved?.events.map((event) => event.id) ?? []), [saved]);
 
   async function request(url: string, options: RequestInit = {}): Promise<any> {
-    const response = await fetch(url, { ...options, headers: { ...options.headers, "x-admin-key": adminKey } });
+    const response = await fetch(url, { ...options, headers: { ...options.headers } });
     const result = (await response.json()) as any;
     if (!response.ok) throw new Error(result.error || "Änderung fehlgeschlagen.");
     return result;
@@ -81,7 +81,7 @@ export function AdminContent({ adminKey, onDirtyChange }: { adminKey: string; on
     void load();
     void (async () => {
       try {
-        const response = await fetch("/api/admin/menu", { headers: { "x-admin-key": adminKey } });
+        const response = await fetch("/api/admin/menu");
         const result = (await response.json()) as { content?: { dishes?: PickerDish[]; categories?: PickerCategory[] } };
         if (response.ok) { setMenuDishes(result.content?.dishes ?? []); setMenuCategories(result.content?.categories ?? []); }
       } catch { /* the dish picker stays empty */ }

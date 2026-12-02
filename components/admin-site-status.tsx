@@ -28,7 +28,7 @@ export function AdminSiteStatus({ adminKey }: { adminKey: string }) {
   useEffect(() => {
     let alive = true;
     const fetchStatus = () => {
-      fetch("/api/admin/site-status", { headers: { "x-admin-key": adminKey } })
+      fetch("/api/admin/site-status")
         .then((response) => (response.ok ? (response.json() as Promise<SiteStatus>) : null))
         .then((result) => { if (alive && result) setStatus(result); })
         .catch(() => { /* the banner simply stays hidden */ });
@@ -44,7 +44,7 @@ export function AdminSiteStatus({ adminKey }: { adminKey: string }) {
     if (confirm === null) return;
     setBusy(true); setError("");
     try {
-      const response = await fetch("/api/admin/site-status", { method: "PATCH", headers: { "x-admin-key": adminKey, "content-type": "application/json" }, body: JSON.stringify({ enabled: confirm }) });
+      const response = await fetch("/api/admin/site-status", { method: "PATCH", headers: {  "content-type": "application/json" }, body: JSON.stringify({ enabled: confirm }) });
       const result = (await response.json()) as SiteLockResult & { error?: string };
       if (!response.ok) throw new Error(result.error || "Änderung fehlgeschlagen.");
       setStatus((current) => ({ ...result, canEdit: current?.canEdit ?? true }));
