@@ -20,7 +20,6 @@ test("occasion field and notes give birthday and anniversary badges", () => {
   assert.ok(kinds({ notes: "Meine Frau wird 40!" }).includes("birthday"));
   assert.ok(kinds({ notes: "It's my husband's birthday" }).includes("birthday"));
   assert.ok(kinds({ notes: "Unser 10. Hochzeitstag" }).includes("anniversary"));
-  assert.ok(kinds({ notes: "Ich plane einen Heiratsantrag" }).includes("anniversary"));
 });
 
 test("dietary: field values, diet words in notes, but not 'keine Allergien'", () => {
@@ -64,6 +63,19 @@ test("note preview is short, the full note is in the badge title", () => {
   assert.equal(notePreview("Kurz"), "Kurz");
   assert.equal(notePreview("-"), "");
   assert.equal(reservationBadges({ notes: long }).find((b) => b.kind === "note").title, long);
+});
+
+test("new occasions get their own badge; a proposal also gets ⚠️", () => {
+  const badge = (occasion) => reservationBadges({ occasion }).find((b) => b.kind === "occasion");
+  assert.deepEqual([badge("christmas").icon, badge("christmas").label], ["🎄", "Weihnachtsfeier"]);
+  assert.deepEqual([badge("business").icon, badge("business").label], ["💼", "Firmenfeier / Geschäftsessen"]);
+  assert.equal(badge("other").label, "Sonstiges");
+  assert.deepEqual([badge("Klassentreffen").icon, badge("Klassentreffen").label], ["🎉", "Klassentreffen"], "Sonstiges: the guest's own words");
+  assert.equal(badge("birthday"), undefined, "birthday keeps its own 🎂 badge");
+  assert.deepEqual(codes({ occasion: "proposal" }), ["proposal"]);
+  assert.deepEqual(codes({ notes: "Ich möchte meiner Freundin einen Heiratsantrag machen" }), ["proposal"]);
+  assert.match(reservationBadges({ occasion: "proposal" }).find((b) => b.kind === "action").title, /diskreten Tisch/);
+  assert.deepEqual(kinds({ occasion: "proposal", guest_count: 2 }), ["occasion", "action"]);
 });
 
 test("guest text is never interpreted: HTML stays text, nothing injected", () => {

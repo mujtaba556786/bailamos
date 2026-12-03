@@ -12,6 +12,7 @@ import type { ReservationLimits } from "../lib/reservation-limits.ts";
 import { firstBookableDay, isBeforeOpening, openingDayLabel } from "../lib/opening-state.ts";
 import { successfulReservationId, trackReservationSuccess } from "../lib/conversion-tracking";
 import { currentAttribution } from "../lib/attribution-store";
+import { OTHER_MAX, occasionForSubmit, occasionOptions } from "../lib/occasions";
 
 // Show 2026-10-30 as 30.10.2026 (de) or 10/30/2026 (en) for guests.
 function displayDate(value: string, locale: Locale) {
@@ -19,7 +20,7 @@ function displayDate(value: string, locale: Locale) {
 }
 
 type Result = { ok?: boolean; error?: string; tables?: { id: string }[]; times?:string[]; maxGuests?:number; horizonDays?:number; guestLimit?:number; largeGroupNote?:{de:string;en:string}; reservation?: { id: string }; cancellationToken?: string; blocked?: boolean; blockedReason?: string; contact?: { phone?: string; email?: string } };
-const emptyDetails = { name: "", phone: "", email: "", occasion: "", dietary: "", notes: "" };
+const emptyDetails = { name: "", phone: "", email: "", occasion: "", occasionOther: "", dietary: "", notes: "" };
 
 // children: the server-rendered info block (address, hours, how to book). Shown below the form, hidden after sending.
 export function ReservationExperience({locale,children,limits}:{locale:Locale;children?:React.ReactNode;limits:ReservationLimits}) {
@@ -29,6 +30,8 @@ export function ReservationExperience({locale,children,limits}:{locale:Locale;ch
   const firstDay = firstBookableDay(today);
   const beforeOpening = isBeforeOpening(today);
   const [date, setDate] = useState(firstDay);
+  // Weihnachtsfeier only shows for dates in the Christmas season (lib/occasions.ts).
+  const occasionChoices = occasionOptions(date);
   const [time, setTime] = useState("");
   const [guests, setGuests] = useState(2);
   const [nextFreeDate,setNextFreeDate]=useState("");
@@ -78,7 +81,7 @@ export function ReservationExperience({locale,children,limits}:{locale:Locale;ch
     event.preventDefault();
     if (saving) return;
     setSaving(true); setError("");
-    const payload = JSON.stringify({ date, time: selectedTime, guestCount: guests, tableId: "restaurant-choice", customer: { name: details.name, phone: details.phone, email: details.email }, occasion: details.occasion, dietary: details.dietary, notes: details.notes, marketingConsent: false, website: trap, attribution: currentAttribution(window) });
+    const payload = JSON.stringify({ date, time: selectedTime, guestCount: guests, tableId: "restaurant-choice", customer: { name: details.name, phone: details.phone, email: details.email }, occasion: occasionForSubmit(details.occasion, details.occasionOther, date), dietary: details.dietary, notes: details.notes, marketingConsent: false, website: trap, attribution: currentAttribution(window) });
     let key = attempts.current.get(payload);
     if (!key) { key = crypto.randomUUID(); attempts.current.set(payload, key); }
     try {
@@ -142,7 +145,7 @@ export function ReservationExperience({locale,children,limits}:{locale:Locale;ch
               <label className="grid gap-2 text-base">Name<input required autoComplete="name" value={details.name} onChange={e => setDetails({...details,name:e.target.value})} className="min-h-13 rounded-xl border bg-white px-4" /></label>
               <label className="grid gap-2 text-base">{L("Telefon","Phone")}<input required type="tel" autoComplete="tel" value={details.phone} onChange={e => setDetails({...details,phone:e.target.value})} className="min-h-13 rounded-xl border bg-white px-4" /></label>
               <label className="grid gap-2 text-base sm:col-span-2">E-Mail<input required type="email" autoComplete="email" value={details.email} onChange={e => setDetails({...details,email:e.target.value})} className="min-h-13 rounded-xl border bg-white px-4" /></label>
-              <label className="grid gap-2 text-base">{L("Anlass","Occasion")}<select value={details.occasion} onChange={e => setDetails({...details,occasion:e.target.value})} className="min-h-13 rounded-xl border bg-white px-4"><option value="">{L("Kein Anlass","No occasion")}</option><option value="birthday">{L("Geburtstag","Birthday")}</option><option value="anniversary">{L("Jahrestag","Anniversary")}</option></select></label>
+              <label className="grid gap-2 text-base">{L("Anlass","Occasion")}<select value={occasionChoices.some(o=>o.id===details.occasion)?details.occasion:""} onChange={e => setDetails({...details,occasion:e.target.value})} className="min-h-13 rounded-xl border bg-white px-4"><option value="">{L("Kein Anlass","No occasion")}</option>{occasionChoices.map(o=><option key={o.id} value={o.id}>{L(o.de,o.en)}</option>)}</select></label>{details.occasion==="other"&&<label className="grid gap-2 text-base">{L("Welcher Anlass?","Which occasion?")}<input value={details.occasionOther} maxLength={OTHER_MAX} onChange={e => setDetails({...details,occasionOther:e.target.value})} placeholder={L("z. B. Klassentreffen","e.g. class reunion")} className="min-h-13 rounded-xl border bg-white px-4"/></label>}
               <label className="grid gap-2 text-base">{L("Ernährung","Dietary preference")}<select value={details.dietary} onChange={e => setDetails({...details,dietary:e.target.value})} className="min-h-13 rounded-xl border bg-white px-4"><option value="">{L("Keine Angabe","None")}</option><option value="vegetarian">{L("Vegetarisch","Vegetarian")}</option><option value="vegan">Vegan</option></select></label>
               <div aria-hidden="true" style={{position:"absolute",left:"-10000px",width:1,height:1,overflow:"hidden"}}><label>Website<input tabIndex={-1} autoComplete="off" value={trap} onChange={e => setTrap(e.target.value)} /></label></div>
               <label className="grid gap-2 text-base sm:col-span-2">{L("Allergien oder Wünsche","Allergies or requests")}<textarea rows={3} value={details.notes} onChange={e => setDetails({...details,notes:e.target.value})} className="rounded-xl border bg-white px-4 py-3" /></label>
