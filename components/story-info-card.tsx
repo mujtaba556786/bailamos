@@ -15,6 +15,8 @@ const ICON = "mt-0.5 shrink-0 text-[#c68a3b]";
 export function StoryInfoCard({ restaurant, locale }: { restaurant: OperationsConfig["restaurant"]; locale: Locale }) {
   const L = (de: string, en: string) => (locale === "en" ? en : de);
   const { address, phone } = restaurant.contact;
+  // WhatsApp runs on the mobile number; the phone number is the landline (no WhatsApp).
+  const whatsapp = restaurant.contact.whatsapp || phone;
   const hours = groupedOpeningHours(restaurant.openingHours, locale);
 
   return (
@@ -34,7 +36,7 @@ export function StoryInfoCard({ restaurant, locale }: { restaurant: OperationsCo
           <Phone size={18} aria-hidden="true" className={ICON} />
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <a href={telHref(phone)} className={LINK}>{displayPhone(phone)}</a>
-            <a href={whatsappHref(phone)} target="_blank" rel="noopener noreferrer" aria-label={L("WhatsApp schreiben (öffnet in neuem Tab)", "Message on WhatsApp (opens in a new tab)")} className={`inline-flex items-center gap-1 text-sm font-semibold text-[#10261e]/75 hover:text-[#10261e] ${FOCUS}`}><MessageCircle size={15} aria-hidden="true" />WhatsApp</a>
+            <a href={whatsappHref(whatsapp)} target="_blank" rel="noopener noreferrer" aria-label={L("WhatsApp schreiben (öffnet in neuem Tab)", "Message on WhatsApp (opens in a new tab)")} className={`inline-flex items-center gap-1 text-sm font-semibold text-[#10261e]/75 hover:text-[#10261e] ${FOCUS}`}><MessageCircle size={15} aria-hidden="true" />WhatsApp</a>
           </div>
         </li>
       </ul>

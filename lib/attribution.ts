@@ -1,5 +1,6 @@
 // Where a guest came from (first-party only): utm_* parameters, Google/Meta click ids and the referrer are
-// reduced to one allowlisted source, a campaign and a medium. Click ids themselves are never stored.
+// reduced to one allowlisted source, a campaign and a medium. Click ids themselves are never stored
+// (attribution-store.ts only carries Google's click id in internal links, for Google's own conversion linker).
 // The same rules run in the browser (capture) and on the server (validation before saving).
 
 export const PAID_SOURCES = ['facebook', 'instagram', 'google_ads'] as const;
