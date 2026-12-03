@@ -1,3 +1,5 @@
+import { occasionDisplay } from "./occasions.ts";
+
 // Display helpers for the admin "Reservierungen" tab: labels, badge colours, date and "vor X Min." texts, filter chips.
 // Pure functions without React, so they can be tested on their own. No data fetching or status logic here.
 
@@ -92,11 +94,9 @@ export function waitingLabel(count: number) {
 }
 
 // The booking form stores codes ("birthday", "vegetarian"); staff read the German words.
-const OCCASIONS: Record<string, string> = { birthday: "Geburtstag", anniversary: "Jahrestag" };
 const DIETARY: Record<string, string> = { vegetarian: "Vegetarisch", vegan: "Vegan" };
 export function occasionLabel(value: string | null | undefined) {
-  const clean = (value || "").trim();
-  return OCCASIONS[clean] || clean;
+  return occasionDisplay(value)?.label ?? "";
 }
 export function dietaryLabel(value: string | null | undefined) {
   const clean = (value || "").trim();
