@@ -17,6 +17,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const pairs: Array<{ de: string; en: string; priority: number }> = [
     { de: "/", en: "/en", priority: 1 },
     { de: "/menu", en: "/en/menu", priority: 0.9 },
+    { de: "/speisekarte-buch", en: "/en/speisekarte-buch", priority: 0.6 },
     { de: "/reservieren", en: "/en/reservieren", priority: 0.9 },
     { de: "/events", en: "/en/events", priority: 0.8 },
     ...content.dishes.map((dish) => ({ de: dishPath(dish.id, "de"), en: dishPath(dish.id, "en"), priority: 0.7 })),
