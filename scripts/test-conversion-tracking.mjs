@@ -18,25 +18,25 @@ const ok = (id = ID) => ({ ok: true, replayed: false, reservation: { id, shortCo
 
 test("success: the event is pushed once, with only the event name and the reservation id", () => {
   const win = ready();
-  assert.equal(trackReservationSuccess(successfulReservationId(true, ok()), win), true);
-  assert.deepEqual(win.dataLayer, [{ event: "reservation_success", reservation_id: ID }]);
-  assert.deepEqual(Object.keys(win.dataLayer[0]).sort(), ["event", "reservation_id"]);
+  assert.equal(trackReservationSuccess(successfulReservationId(true, ok()), 2, win), true);
+  assert.deepEqual(win.dataLayer, [{ event: "reservation_success", reservation_id: ID, guests: 2, value: 1, currency: "EUR" }]);
+  assert.deepEqual(Object.keys(win.dataLayer[0]).sort(), ["currency", "event", "guests", "reservation_id", "value"], "no personal data, only allowlisted fields");
 });
 
 test("a retried request returning the same reservation does not push a second time", () => {
   const win = ready();
-  trackReservationSuccess(successfulReservationId(true, ok()), win);
-  assert.equal(trackReservationSuccess(successfulReservationId(true, { ...ok(), replayed: true }), win), false);
+  trackReservationSuccess(successfulReservationId(true, ok()), 2, win);
+  assert.equal(trackReservationSuccess(successfulReservationId(true, { ...ok(), replayed: true }), 2, win), false);
   assert.equal(win.dataLayer.length, 1);
   const other = "R-00000000-0000-4000-8000-000000000001";
-  assert.equal(trackReservationSuccess(successfulReservationId(true, ok(other)), win), true, "a different reservation counts");
+  assert.equal(trackReservationSuccess(successfulReservationId(true, ok(other)), 2, win), true, "a different reservation counts");
   assert.equal(win.dataLayer.length, 2);
 });
 
 test("an existing dataLayer (GTM already loaded) is kept and appended to", () => {
   const existing = [{ "gtm.start": 1, event: "gtm.js" }];
   const win = ready({ dataLayer: existing });
-  trackReservationSuccess(ID, win);
+  trackReservationSuccess(ID, 2, win);
   assert.equal(win.dataLayer, existing);
   assert.equal(existing.length, 2);
 });
@@ -59,15 +59,15 @@ test("error paths never produce an id: HTTP errors, validation errors, missing o
   const win = {};
   for (const [httpOk, result] of cases) {
     assert.equal(successfulReservationId(httpOk, result), null, JSON.stringify(result));
-    assert.equal(trackReservationSuccess(successfulReservationId(httpOk, result), win), false);
+    assert.equal(trackReservationSuccess(successfulReservationId(httpOk, result), 2, win), false);
   }
   assert.equal(win.dataLayer, undefined, "nothing was pushed at all");
 });
 
 test("without a browser window nothing happens (server rendering)", () => {
-  assert.equal(trackReservationSuccess(ID, undefined), false);
+  assert.equal(trackReservationSuccess(ID, 2, undefined), false);
   assert.equal(trackReservationSuccess(ID), false);
-  assert.equal(trackReservationSuccess("not-an-id", {}), false);
+  assert.equal(trackReservationSuccess("not-an-id", 2, {}), false);
 });
 
 test("the booking form fires the event only in the success branch, once, and the site adds no gtag.js / fbq", async () => {
@@ -76,7 +76,7 @@ test("the booking form fires the event only in the success branch, once, and the
   assert.equal(calls.length, 1, "exactly one call");
   const submit = source.slice(source.indexOf("async function submit("), source.indexOf("async function copyLink("));
   const trySuccess = submit.slice(submit.indexOf("setStep(3)"), submit.indexOf("} catch"));
-  assert.match(trySuccess, /trackReservationSuccess\(successfulReservationId\(response\.ok, result\)\)/, "called right after the confirmed booking");
+  assert.match(trySuccess, /trackReservationSuccess\(successfulReservationId\(response\.ok, result\), guests\)/, "called right after the confirmed booking");
   assert.doesNotMatch(submit.slice(submit.indexOf("} catch")), /trackReservationSuccess/, "never in catch/finally");
   assert.doesNotMatch(source.slice(0, source.indexOf("async function submit(")), /trackReservationSuccess\(/, "not in the large-group / slot-loading code");
   for (const dir of ["app", "components", "lib"]) {
@@ -94,7 +94,7 @@ test("CSP: exactly the requested Google Ads / Meta hosts were added, nothing bro
   const directives = Object.fromEntries([...block.matchAll(/"([a-z-]+) ([^"]*)"/g)].map(([, name, value]) => [name, value.split(" ")]));
   assert.deepEqual(directives["script-src"], ["'self'", "'unsafe-inline'", "https://www.googletagmanager.com", "https://connect.facebook.net", "https://www.googleadservices.com", "https://googleads.g.doubleclick.net"]);
   assert.deepEqual(directives["connect-src"], ["'self'", "https://www.google-analytics.com", "https://analytics.google.com", "https://*.google-analytics.com", "https://www.googletagmanager.com", "https://*.googletagmanager.com",
-    "https://www.facebook.com", "https://connect.facebook.net", "https://www.google.com", "https://googleads.g.doubleclick.net", "https://www.googleadservices.com", "https://*.doubleclick.net"]);
+    "https://www.facebook.com", "https://connect.facebook.net", "https://www.google.com", "https://google.com", "https://www.google.de", "https://googleads.g.doubleclick.net", "https://www.googleadservices.com", "https://*.doubleclick.net", "https://pagead2.googlesyndication.com"]);
   assert.deepEqual(directives["frame-src"], ["https://www.googletagmanager.com", "https://td.doubleclick.net"]);
   assert.deepEqual(directives["default-src"], ["'self'"]);
   assert.deepEqual(directives["object-src"], ["'none'"]);

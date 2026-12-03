@@ -39,7 +39,7 @@ export default async function Datenschutz() {
           <ul className="list-inside list-disc space-y-2">
             <li><strong>Reservierungen:</strong> Name, Telefon, E-Mail, Datum, Uhrzeit, Personenanzahl</li>
             <li><strong>Kontaktanfragen:</strong> Name, E-Mail, Nachrichtentext</li>
-            <li><strong>Website-Nutzung (nur mit Einwilligung):</strong> gekürzte IP-Adresse, Browser-Typ, besuchte Seiten (Google Analytics 4) sowie die Klick-Kennung einer Google-Anzeige (Google Ads), siehe Abschnitt 6</li>
+            <li><strong>Website-Nutzung (nur mit Einwilligung):</strong> gekürzte IP-Adresse, Browser-Typ, besuchte Seiten (Google Analytics 4) sowie die Klick-Kennung einer Anzeige (Google Ads, Meta Pixel), siehe Abschnitt 6</li>
             <li><strong>Notwendige Speicherung:</strong> Ihre Cookie-Auswahl im lokalen Speicher Ihres Browsers</li>
           </ul>
         </section>
@@ -65,7 +65,7 @@ export default async function Datenschutz() {
             <li>An Hosting-Provider (Cloudflare) für Website-Betrieb</li>
             <li>An Telegram, für die Benachrichtigung der Mitarbeitenden über Online-Reservierungsanfragen (siehe Abschnitt 5)</li>
             <li>An IONOS für den E-Mail-Versand</li>
-            <li>An Google (Google Tag Manager, Google Analytics, Google Ads), nur mit Ihrer Einwilligung (siehe Abschnitt 6)</li>
+            <li>An Google (Google Tag Manager, Google Analytics, Google Ads) und Meta (Meta Pixel), nur mit Ihrer Einwilligung (siehe Abschnitt 6)</li>
             <li>Wenn gesetzlich verpflichtet</li>
           </ul>
         </section>
@@ -90,10 +90,10 @@ export default async function Datenschutz() {
         </section>
 
         <section className="space-y-4 text-gray-700">
-          <h2 className="text-xl font-semibold">6. Cookies, Einwilligung und Google-Dienste</h2>
+          <h2 className="text-xl font-semibold">6. Cookies, Einwilligung, Google-Dienste und Meta Pixel</h2>
           <p>
             Beim ersten Besuch fragen wir in einem Banner nach Ihrer Einwilligung. Ohne Einwilligung („Nur notwendige“) wird kein
-            Dienst von Google geladen und nichts zu Analyse- oder Werbezwecken auf Ihrem Gerät gespeichert. Gespeichert wird nur Ihre
+            Dienst von Google oder Meta geladen und nichts zu Analyse- oder Werbezwecken auf Ihrem Gerät gespeichert. Gespeichert wird nur Ihre
             Auswahl selbst (im lokalen Speicher Ihres Browsers, 12 Monate), damit das Banner nicht bei jedem Seitenaufruf erscheint.
             Diese Speicherung ist technisch erforderlich (§ 25 Abs. 2 Nr. 2 TDDDG).
           </p>
@@ -109,9 +109,19 @@ export default async function Datenschutz() {
           <p>
             <strong>Google Ads (Marketing):</strong> misst, ob nach dem Klick auf eine unserer Google-Anzeigen eine Reservierung
             abgeschlossen wurde (Conversion-Messung). Dazu speichert Google die Klick-Kennung der Anzeige (Cookies <code>_gcl_au</code>,
-            <code>_gcl_aw</code>, bis zu 90 Tage). An Google übermitteln wir dabei nur eine zufällige Reservierungsnummer, keinen Namen, keine
-            E-Mail-Adresse und keine Telefonnummer. Solange Sie nicht eingewilligt haben, wird die Klick-Kennung nicht gespeichert, sondern nur
+            <code>_gcl_aw</code>, bis zu 90 Tage). An Google übermitteln wir dabei nur eine zufällige Reservierungsnummer, die Personenzahl und einen festen
+            Wert (1 €), keinen Namen, keine E-Mail-Adresse und keine Telefonnummer. Solange Sie nicht eingewilligt haben, wird die Klick-Kennung nicht gespeichert, sondern nur
             in der Adresse der nächsten Seite unserer Website mitgeführt, damit sie nach einer späteren Einwilligung noch zugeordnet werden kann.
+          </p>
+          <p>
+            <strong>Meta Pixel (Marketing):</strong> Dienst der Meta Platforms Ireland Limited, Merrion Road, Dublin 4, D04 X2K5, Irland.
+            Er misst, ob nach dem Klick auf eine unserer Anzeigen bei Facebook oder Instagram eine Reservierung abgeschlossen wurde
+            (Ereignis „Lead“), und ermöglicht Meta, unsere Anzeigen passenden Personen zu zeigen. Dazu speichert Meta Cookies
+            (<code>_fbp</code>, <code>_fbc</code>, bis zu 90 Tage) und kann die Daten mit Ihrem Facebook- oder Instagram-Konto verknüpfen.
+            Wir übermitteln nur die zufällige Reservierungsnummer, die Personenzahl und einen festen Wert (1 €). Für die Erhebung und
+            Übermittlung der Daten an Meta sind wir mit Meta gemeinsam verantwortlich (Art. 26 DSGVO); für die weitere Verarbeitung
+            ist Meta allein verantwortlich. Die Klick-Kennung einer Facebook-Anzeige (<code>fbclid</code>) wird wie bei Google vor einer
+            Einwilligung nur in der Adresse der nächsten Seite mitgeführt. Datenschutzhinweise von Meta: https://www.facebook.com/privacy/policy
           </p>
           <p>
             <strong>Herkunft der Reservierung:</strong> Mit einer Reservierung speichern wir, über welchen Weg Sie zu uns gekommen sind
@@ -120,14 +130,14 @@ export default async function Datenschutz() {
             Marketing-Einwilligung zusätzlich 30 Tage im lokalen Speicher Ihres Browsers.
           </p>
           <p>
-            <strong>Rechtsgrundlage:</strong> Ihre Einwilligung, Art. 6 Abs. 1 lit. a DSGVO und § 25 Abs. 1 TDDDG. Google kann Daten in
-            die USA übermitteln; Google LLC ist unter dem EU-US Data Privacy Framework zertifiziert (Angemessenheitsbeschluss der
+            <strong>Rechtsgrundlage:</strong> Ihre Einwilligung, Art. 6 Abs. 1 lit. a DSGVO und § 25 Abs. 1 TDDDG. Google und Meta können Daten in
+            die USA übermitteln; Google LLC und Meta Platforms, Inc. sind unter dem EU-US Data Privacy Framework zertifiziert (Angemessenheitsbeschluss der
             EU-Kommission, Art. 45 DSGVO). Datenschutzhinweise von Google: https://policies.google.com/privacy
           </p>
           <p>
             <strong>Widerruf:</strong> Sie können Ihre Einwilligung jederzeit mit Wirkung für die Zukunft widerrufen oder ändern:{' '}
             <CookieSettingsLink label="Cookie-Einstellungen öffnen" className="font-semibold underline" /> (auch im Fußbereich jeder Seite).
-            Beim Widerruf löschen wir die Google-Cookies auf dieser Website.
+            Beim Widerruf löschen wir die Google- und Meta-Cookies auf dieser Website.
           </p>
         </section>
 

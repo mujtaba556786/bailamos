@@ -1,8 +1,9 @@
 // Browser side: keeps the guest's source until they book.
 // Without cookie consent it lives only in memory for this visit (§ 25 TDDDG: nothing stored on the device).
 // After marketing consent it is also kept in localStorage for 30 days, so a later visit still knows the source.
-// Google's click ids (gclid/gbraid/wbraid) are never stored or sent to our server: they only travel in the URL of
-// internal links, so Google's conversion linker still finds them when the visitor accepts cookies on a later page.
+// Ad click ids (Google gclid/gbraid/wbraid, Meta fbclid) are never stored or sent to our server: they only travel in
+// the URL of internal links, so Google's conversion linker and the Meta Pixel still find them when the visitor
+// accepts marketing cookies on a later page.
 import { marketingAllowed } from './consent.ts';
 import { deriveAttribution, mergeAttribution, parseAttribution, type Attribution } from './attribution.ts';
 
@@ -12,11 +13,11 @@ type Stored = Attribution & { at: number };
 type BrowserLike = { location: { href: string }; document: { referrer: string }; localStorage: Storage };
 
 let memory: Stored | null = null;
-export const CLICK_ID_PARAMS = ['gclid', 'gbraid', 'wbraid'] as const;
+export const CLICK_ID_PARAMS = ['gclid', 'gbraid', 'wbraid', 'fbclid'] as const;
 type ClickIds = Partial<Record<(typeof CLICK_ID_PARAMS)[number], string>>;
 let clickIds: ClickIds = {};
-// Google click ids are URL-safe base64-like tokens; anything else is not carried.
-const CLICK_ID = /^[A-Za-z0-9_-]{8,200}$/;
+// Click ids are URL-safe base64-like tokens; anything else is not carried.
+const CLICK_ID = /^[A-Za-z0-9_-]{8,500}$/;
 
 function consented(win: BrowserLike) {
   try { return marketingAllowed(win.localStorage); } catch { return false; }
@@ -37,7 +38,7 @@ export function clickIdsFrom(href: string): ClickIds {
 export function currentClickIds(): ClickIds { return { ...clickIds }; }
 
 // Before Google Tag Manager loads after consent: puts a remembered click id back into the address bar
-// (history.replaceState, no reload), because the conversion linker reads it from there.
+// (history.replaceState, no reload), because the conversion linker and the Meta Pixel read it from there.
 export function urlWithClickIds(href: string): string {
   const ids = Object.entries(clickIds);
   if (!ids.length) return href;
@@ -84,7 +85,7 @@ export function currentAttribution(win: BrowserLike, now = Date.now()): Attribut
 
 // Without consent nothing may be stored on the device, and the site's links reload the page (memory is lost).
 // So internal links carry the source in the URL instead: ?bsrc=…&bcmp=…&bmed=… (validated again on arrival),
-// plus the Google click id, which Google's conversion linker needs once the visitor accepts marketing cookies.
+// plus the ad click id, which Google's conversion linker / the Meta Pixel need once the visitor accepts marketing.
 export function decorateInternalLink(win: BrowserLike & { location: { href: string; origin?: string } }, href: string): string {
   if (consented(win)) return href;
   const ids = Object.entries(clickIds);

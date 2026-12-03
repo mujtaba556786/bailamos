@@ -39,7 +39,7 @@ export default async function PrivacyPolicy() {
           <ul className="list-inside list-disc space-y-2">
             <li><strong>Reservations:</strong> Name, phone, email, date, time, number of guests</li>
             <li><strong>Contact inquiries:</strong> Name, email, message</li>
-            <li><strong>Website usage (only with consent):</strong> shortened IP address, browser type, visited pages (Google Analytics 4) and the click id of a Google ad (Google Ads), see section 6</li>
+            <li><strong>Website usage (only with consent):</strong> shortened IP address, browser type, visited pages (Google Analytics 4) and the click id of an ad (Google Ads, Meta Pixel), see section 6</li>
             <li><strong>Necessary storage:</strong> your cookie choice in your browser’s local storage</li>
           </ul>
         </section>
@@ -61,7 +61,7 @@ export default async function PrivacyPolicy() {
             <li>To hosting providers (Cloudflare) for website operation</li>
             <li>To Telegram, to notify staff of online reservation requests (see section 5)</li>
             <li>To IONOS for sending email</li>
-            <li>To Google (Google Tag Manager, Google Analytics, Google Ads), only with your consent (see section 6)</li>
+            <li>To Google (Google Tag Manager, Google Analytics, Google Ads) and Meta (Meta Pixel), only with your consent (see section 6)</li>
             <li>If legally required</li>
           </ul>
         </section>
@@ -83,9 +83,9 @@ export default async function PrivacyPolicy() {
         </section>
 
         <section className="space-y-4 text-gray-700">
-          <h2 className="text-xl font-semibold">6. Cookies, Consent and Google Services</h2>
+          <h2 className="text-xl font-semibold">6. Cookies, Consent, Google Services and Meta Pixel</h2>
           <p>
-            On your first visit a banner asks for your consent. Without consent (“Necessary only”) no Google service is loaded and nothing
+            On your first visit a banner asks for your consent. Without consent (“Necessary only”) no Google or Meta service is loaded and nothing
             is stored on your device for analytics or advertising. Only your choice itself is stored (in your browser’s local storage,
             12 months) so the banner does not appear on every page. This storage is technically necessary (§ 25(2) no. 2 TDDDG).
           </p>
@@ -100,8 +100,17 @@ export default async function PrivacyPolicy() {
           <p>
             <strong>Google Ads (marketing):</strong> measures whether a reservation was completed after a click on one of our Google ads
             (conversion measurement). Google stores the ad’s click id for this (cookies <code>_gcl_au</code>, <code>_gcl_aw</code>, up to 90 days).
-            We only send Google a random reservation number, no name, email address or phone number. Until you consent, the click id is not
+            We only send Google a random reservation number, the number of guests and a fixed value (€1), no name, email address or phone number. Until you consent, the click id is not
             stored; it is only carried in the address of the next page on our website so it can still be matched after a later consent.
+          </p>
+          <p>
+            <strong>Meta Pixel (marketing):</strong> a service of Meta Platforms Ireland Limited, Merrion Road, Dublin 4, D04 X2K5, Ireland.
+            It measures whether a reservation was completed after a click on one of our ads on Facebook or Instagram (event “Lead”) and
+            lets Meta show our ads to suitable people. Meta stores cookies for this (<code>_fbp</code>, <code>_fbc</code>, up to 90 days) and
+            may link the data to your Facebook or Instagram account. We only send the random reservation number, the number of guests and a
+            fixed value (€1). We are jointly responsible with Meta for collecting and transmitting the data to Meta (Art. 26 GDPR); Meta alone
+            is responsible for any further processing. Like Google’s, the click id of a Facebook ad (<code>fbclid</code>) is only carried in
+            the address of the next page before consent. Meta’s privacy policy: https://www.facebook.com/privacy/policy
           </p>
           <p>
             <strong>Origin of the reservation:</strong> with a reservation we store how you found us (e.g. “Google ad”, “Facebook”, “direct”)
@@ -109,14 +118,14 @@ export default async function PrivacyPolicy() {
             current visit (in memory or the page address); with marketing consent also for 30 days in your browser’s local storage.
           </p>
           <p>
-            <strong>Legal basis:</strong> your consent, Art. 6(1)(a) GDPR and § 25(1) TDDDG. Google may transfer data to the USA; Google LLC
-            is certified under the EU-US Data Privacy Framework (adequacy decision of the EU Commission, Art. 45 GDPR). Google’s privacy
+            <strong>Legal basis:</strong> your consent, Art. 6(1)(a) GDPR and § 25(1) TDDDG. Google and Meta may transfer data to the USA; Google LLC
+            and Meta Platforms, Inc. are certified under the EU-US Data Privacy Framework (adequacy decision of the EU Commission, Art. 45 GDPR). Google’s privacy
             policy: https://policies.google.com/privacy
           </p>
           <p>
             <strong>Withdrawal:</strong> you can withdraw or change your consent at any time with effect for the future:{' '}
             <CookieSettingsLink label="Open cookie settings" className="font-semibold underline" /> (also in the footer of every page).
-            When you withdraw, we delete the Google cookies on this website.
+            When you withdraw, we delete the Google and Meta cookies on this website.
           </p>
         </section>
 

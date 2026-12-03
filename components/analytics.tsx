@@ -6,7 +6,7 @@ import { currentAttribution, urlWithClickIds } from "../lib/attribution-store";
 import { flushPendingConversions } from "../lib/conversion-tracking";
 import {
   ACCEPT_ALL, CONSENT_STORAGE_KEY, DEFAULT_CONSENT, ONLY_NECESSARY, OPEN_CONSENT_EVENT, consentModeState, cookieDeletions,
-  googleCookiesToDelete, readConsent, saveConsent, tagsAllowed, type ConsentChoice,
+  trackingCookiesToDelete, readConsent, saveConsent, tagsAllowed, type ConsentChoice,
 } from "../lib/consent";
 
 type GtagWindow = Window & { dataLayer?: unknown[]; gtag?: (...args: unknown[]) => void; __bailamosConsentDefault?: boolean; __bailamosGtmLoaded?: boolean; __bailamosGaLoaded?: boolean };
@@ -61,7 +61,7 @@ function applyChoice(choice: ConsentChoice) {
   gtag("consent", "update", consentModeState(choice));
   if (!tagsAllowed(choice)) return;
   if (choice.marketing) {
-    // The conversion linker reads Google's click id from the address bar; put it back if an earlier page had it.
+    // The conversion linker / Meta Pixel read the ad click id from the address bar; put it back if an earlier page had it.
     const href = urlWithClickIds(window.location.href);
     if (href !== window.location.href) window.history.replaceState(window.history.state, "", href);
     currentAttribution(window); // keep the ad source for 30 days now that storing is allowed
@@ -81,9 +81,9 @@ function applyChoice(choice: ConsentChoice) {
   flushPendingConversions(window as never);
 }
 
-// Withdrawing consent: remove Google's cookies and reload, so no Google script keeps running on the page.
+// Withdrawing consent: remove Google's and Meta's cookies and reload, so no tracking script keeps running on the page.
 function withdraw() {
-  for (const name of googleCookiesToDelete(document.cookie)) {
+  for (const name of trackingCookiesToDelete(document.cookie)) {
     for (const deletion of cookieDeletions(name, window.location.hostname)) document.cookie = deletion;
   }
   window.location.reload();
@@ -92,22 +92,22 @@ function withdraw() {
 const TEXT = {
   de: {
     title: "Cookies & Datenschutz",
-    intro: "Wir verwenden notwendige Speicherungen, damit die Website funktioniert. Mit Ihrer Einwilligung nutzen wir zusätzlich Google Analytics (Statistik) und Google Ads (Marketing, Messung von Reservierungen aus unserer Werbung) über den Google Tag Manager. Daten können dabei in die USA übermittelt werden. Sie können Ihre Wahl jederzeit über „Cookie-Einstellungen“ im Fußbereich ändern.",
+    intro: "Wir verwenden notwendige Speicherungen, damit die Website funktioniert. Mit Ihrer Einwilligung nutzen wir zusätzlich Google Analytics (Statistik) sowie Google Ads und das Meta Pixel (Marketing: Messung von Reservierungen aus unserer Werbung bei Google, Facebook und Instagram) über den Google Tag Manager. Daten können dabei in die USA übermittelt werden. Sie können Ihre Wahl jederzeit über „Cookie-Einstellungen“ im Fußbereich ändern.",
     privacy: "Datenschutzerklärung", privacyHref: "/datenschutz",
     acceptAll: "Alle akzeptieren", necessary: "Nur notwendige", settings: "Einstellungen", save: "Auswahl speichern",
     necessaryTitle: "Notwendig", necessaryText: "Speichert Ihre Cookie-Auswahl und hält die Reservierung technisch am Laufen.",
     analyticsTitle: "Statistik", analyticsText: "Google Analytics 4: anonyme Auswertung, wie die Website genutzt wird.",
-    marketingTitle: "Marketing", marketingText: "Google Ads: misst, ob eine Reservierung über unsere Anzeige kam (Conversion), und speichert dafür die Klick-Kennung der Anzeige.",
+    marketingTitle: "Marketing", marketingText: "Google Ads und Meta Pixel (Facebook/Instagram): messen, ob eine Reservierung über unsere Anzeige kam (Conversion), und speichern dafür die Klick-Kennung der Anzeige.",
     alwaysOn: "Immer aktiv",
   },
   en: {
     title: "Cookies & privacy",
-    intro: "We use necessary storage so the website works. With your consent we also use Google Analytics (statistics) and Google Ads (marketing, measuring reservations that come from our ads) via Google Tag Manager. Data may be transferred to the USA. You can change your choice at any time via “Cookie settings” in the footer.",
+    intro: "We use necessary storage so the website works. With your consent we also use Google Analytics (statistics) plus Google Ads and the Meta Pixel (marketing: measuring reservations that come from our ads on Google, Facebook and Instagram) via Google Tag Manager. Data may be transferred to the USA. You can change your choice at any time via “Cookie settings” in the footer.",
     privacy: "Privacy policy", privacyHref: "/en/datenschutz",
     acceptAll: "Accept all", necessary: "Necessary only", settings: "Settings", save: "Save selection",
     necessaryTitle: "Necessary", necessaryText: "Stores your cookie choice and keeps the reservation working.",
     analyticsTitle: "Statistics", analyticsText: "Google Analytics 4: anonymous analysis of how the website is used.",
-    marketingTitle: "Marketing", marketingText: "Google Ads: measures whether a reservation came from our ad (conversion) and stores the ad's click id for that.",
+    marketingTitle: "Marketing", marketingText: "Google Ads and Meta Pixel (Facebook/Instagram): measure whether a reservation came from our ad (conversion) and store the ad's click id for that.",
     alwaysOn: "Always on",
   },
 };
@@ -156,7 +156,7 @@ export function Analytics() {
     setReopened(false);
     setSettings(false);
     window.dispatchEvent(new Event(CHANGED_EVENT));
-    // Anything allowed before and now taken back: Google may already have set cookies, so clean up.
+    // Anything allowed before and now taken back: Google/Meta may already have set cookies, so clean up.
     if (before && ((before.analytics && !choice.analytics) || (before.marketing && !choice.marketing))) withdraw();
     else applyChoice(choice);
   }, []);
