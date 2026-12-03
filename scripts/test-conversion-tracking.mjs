@@ -8,6 +8,8 @@ import { readFileSync } from "node:fs";
 import { Miniflare } from "miniflare";
 import { env } from "cloudflare:workers";
 import { successfulReservationId, trackReservationSuccess } from "../lib/conversion-tracking.ts";
+// GTM loaded after consent (the queue before consent is covered in scripts/test-consent.mjs).
+const ready = (extra = {}) => ({ __bailamosTagsReady: true, ...extra });
 import { getMarketingContent, saveMarketingContent } from "../lib/marketing-content.ts";
 import { POST } from "../app/api/reservations/route.ts";
 
@@ -15,14 +17,14 @@ const ID = "R-1b4e28ba-2fa1-41d2-883f-0016d3cca427";
 const ok = (id = ID) => ({ ok: true, replayed: false, reservation: { id, shortCode: "AB12", status: "pending" }, cancellationToken: "x" });
 
 test("success: the event is pushed once, with only the event name and the reservation id", () => {
-  const win = {};
+  const win = ready();
   assert.equal(trackReservationSuccess(successfulReservationId(true, ok()), win), true);
   assert.deepEqual(win.dataLayer, [{ event: "reservation_success", reservation_id: ID }]);
   assert.deepEqual(Object.keys(win.dataLayer[0]).sort(), ["event", "reservation_id"]);
 });
 
 test("a retried request returning the same reservation does not push a second time", () => {
-  const win = {};
+  const win = ready();
   trackReservationSuccess(successfulReservationId(true, ok()), win);
   assert.equal(trackReservationSuccess(successfulReservationId(true, { ...ok(), replayed: true }), win), false);
   assert.equal(win.dataLayer.length, 1);
@@ -33,7 +35,7 @@ test("a retried request returning the same reservation does not push a second ti
 
 test("an existing dataLayer (GTM already loaded) is kept and appended to", () => {
   const existing = [{ "gtm.start": 1, event: "gtm.js" }];
-  const win = { dataLayer: existing };
+  const win = ready({ dataLayer: existing });
   trackReservationSuccess(ID, win);
   assert.equal(win.dataLayer, existing);
   assert.equal(existing.length, 2);

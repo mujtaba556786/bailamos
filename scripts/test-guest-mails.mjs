@@ -79,7 +79,7 @@ test("decline sends the German+English mail with the reason; the reason is HTML-
   assert.match(mail.subject, /^Ihre Reservierungsanfrage im Bailamos Waldcafé \/ Your reservation request – BLMS-/);
   assert.ok(mail.html.includes("&lt;script&gt;alert(1)&lt;/script&gt;") && !mail.html.includes("<script>alert"));
   assert.ok(mail.text.includes(`Grund: ${reason}`) && mail.text.includes(`Reason: ${reason}`));
-  assert.ok(mail.text.includes("+49 179 6881793") && mail.text.includes("info@bailamos-waldcafe.de"));
+  assert.ok(mail.text.includes("+49 3381 2181443") && mail.text.includes("info@bailamos-waldcafe.de"));
   assert.ok(mail.text.includes("15.01.2027") && mail.text.includes("15 January 2027"));
   assert.ok(!/tisch|table/i.test(mail.text));
   assert.ok(mail.text.indexOf("Guten Tag") < mail.text.indexOf("Hello"));
@@ -100,7 +100,7 @@ test("the restaurant cancelling sends mail 1 with reason and phone", async () =>
   assert.equal(globalThis.__mails.length, 1);
   const mail = globalThis.__mails[0];
   assert.match(mail.subject, /^Absage Ihrer Reservierung im Bailamos Waldcafé \/ Your reservation has been cancelled – BLMS-/);
-  assert.ok(mail.text.includes("Grund: Wasserschaden") && mail.text.includes("Reason: Wasserschaden") && mail.text.includes("+49 179 6881793"));
+  assert.ok(mail.text.includes("Grund: Wasserschaden") && mail.text.includes("Reason: Wasserschaden") && mail.text.includes("+49 3381 2181443"));
   assert.ok(mail.text.includes("Herzliche Grüße") && mail.text.includes("Kind regards"));
 });
 

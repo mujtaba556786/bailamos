@@ -4,6 +4,7 @@ import { Footer } from '../../../components/footer';
 import { env } from 'cloudflare:workers';
 import { getOperations } from '../../../lib/operations-config.ts';
 import { displayPhone } from '../../../lib/guest-info';
+import { CookieSettingsLink } from '../../../components/cookie-settings-link';
 
 
 export const metadata: Metadata = {
@@ -38,8 +39,8 @@ export default async function PrivacyPolicy() {
           <ul className="list-inside list-disc space-y-2">
             <li><strong>Reservations:</strong> Name, phone, email, date, time, number of guests</li>
             <li><strong>Contact inquiries:</strong> Name, email, message</li>
-            <li><strong>Website usage:</strong> IP address, browser type, visited pages (via Google Analytics with anonymization)</li>
-            <li><strong>Cookies:</strong> Functional cookies for user experience</li>
+            <li><strong>Website usage (only with consent):</strong> shortened IP address, browser type, visited pages (Google Analytics 4) and the click id of a Google ad (Google Ads), see section 6</li>
+            <li><strong>Necessary storage:</strong> your cookie choice in your browser’s local storage</li>
           </ul>
         </section>
 
@@ -60,7 +61,7 @@ export default async function PrivacyPolicy() {
             <li>To hosting providers (Cloudflare) for website operation</li>
             <li>To Telegram, to notify staff of online reservation requests (see section 5)</li>
             <li>To IONOS for sending email</li>
-            <li>To Google Analytics (with anonymization)</li>
+            <li>To Google (Google Tag Manager, Google Analytics, Google Ads), only with your consent (see section 6)</li>
             <li>If legally required</li>
           </ul>
         </section>
@@ -82,16 +83,54 @@ export default async function PrivacyPolicy() {
         </section>
 
         <section className="space-y-4 text-gray-700">
-          <h2 className="text-xl font-semibold">6. Storage Duration</h2>
+          <h2 className="text-xl font-semibold">6. Cookies, Consent and Google Services</h2>
           <p>
-            Reservation data: 3 months after the reservation date. After that, name, phone number, email address and notes are deleted; only date, time and number of guests are kept, without any personal reference, for our statistics.<br />
-            Contact inquiries: 6 months<br />
-            Website analytics: 14 months
+            On your first visit a banner asks for your consent. Without consent (“Necessary only”) no Google service is loaded and nothing
+            is stored on your device for analytics or advertising. Only your choice itself is stored (in your browser’s local storage,
+            12 months) so the banner does not appear on every page. This storage is technically necessary (§ 25(2) no. 2 TDDDG).
+          </p>
+          <p>
+            <strong>Google Tag Manager</strong> (Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Ireland): a tool that loads the
+            Google services below. It is loaded only after you allow “Statistics” or “Marketing”. Your IP address is transmitted to Google.
+          </p>
+          <p>
+            <strong>Google Analytics 4 (statistics):</strong> anonymised analysis of how pages are used, with a shortened IP address.
+            Cookies: <code>_ga</code>, <code>_ga_*</code>, up to 2 years. Analytics data is deleted after 14 months.
+          </p>
+          <p>
+            <strong>Google Ads (marketing):</strong> measures whether a reservation was completed after a click on one of our Google ads
+            (conversion measurement). Google stores the ad’s click id for this (cookies <code>_gcl_au</code>, <code>_gcl_aw</code>, up to 90 days).
+            We only send Google a random reservation number, no name, email address or phone number. Until you consent, the click id is not
+            stored; it is only carried in the address of the next page on our website so it can still be matched after a later consent.
+          </p>
+          <p>
+            <strong>Origin of the reservation:</strong> with a reservation we store how you found us (e.g. “Google ad”, “Facebook”, “direct”)
+            and, if available, the campaign name, to see which advertising leads to reservations. Without consent this is kept only for the
+            current visit (in memory or the page address); with marketing consent also for 30 days in your browser’s local storage.
+          </p>
+          <p>
+            <strong>Legal basis:</strong> your consent, Art. 6(1)(a) GDPR and § 25(1) TDDDG. Google may transfer data to the USA; Google LLC
+            is certified under the EU-US Data Privacy Framework (adequacy decision of the EU Commission, Art. 45 GDPR). Google’s privacy
+            policy: https://policies.google.com/privacy
+          </p>
+          <p>
+            <strong>Withdrawal:</strong> you can withdraw or change your consent at any time with effect for the future:{' '}
+            <CookieSettingsLink label="Open cookie settings" className="font-semibold underline" /> (also in the footer of every page).
+            When you withdraw, we delete the Google cookies on this website.
           </p>
         </section>
 
         <section className="space-y-4 text-gray-700">
-          <h2 className="text-xl font-semibold">7. Your Rights</h2>
+          <h2 className="text-xl font-semibold">7. Storage Duration</h2>
+          <p>
+            Reservation data: 3 months after the reservation date. After that, name, phone number, email address and notes are deleted; only date, time and number of guests are kept, without any personal reference, for our statistics.<br />
+            Contact inquiries: 6 months<br />
+            Website analytics (Google Analytics): 14 months; cookies see section 6
+          </p>
+        </section>
+
+        <section className="space-y-4 text-gray-700">
+          <h2 className="text-xl font-semibold">8. Your Rights</h2>
           <p>You have the right to:</p>
           <ul className="list-inside list-disc space-y-2">
             <li><strong>Access:</strong> Know what data we store about you</li>
@@ -107,7 +146,7 @@ export default async function PrivacyPolicy() {
         </section>
 
         <section className="space-y-4 text-gray-700">
-          <h2 className="text-xl font-semibold">8. Complaint</h2>
+          <h2 className="text-xl font-semibold">9. Complaint</h2>
           <p>
             You have the right to lodge a complaint with the competent data protection authority:
             <br />
@@ -121,14 +160,14 @@ export default async function PrivacyPolicy() {
         </section>
 
         <section className="space-y-4 text-gray-700">
-          <h2 className="text-xl font-semibold">9. SSL Encryption</h2>
+          <h2 className="text-xl font-semibold">10. SSL Encryption</h2>
           <p>
             This website uses SSL encryption (https://). Your data is transmitted encrypted.
           </p>
         </section>
 
         <div className="border-t border-gray-300 pt-6 text-sm text-gray-600">
-          <p>Last updated: October 2026</p>
+          <p>Last updated: December 2026</p>
         </div>
       </div>
     </main>

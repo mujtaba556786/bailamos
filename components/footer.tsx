@@ -1,3 +1,5 @@
+import { CookieSettingsLink } from "./cookie-settings-link";
+
 export function Footer({ lang = "de" }: { lang?: "de" | "en" }) {
   const isDe = lang === "de";
   const tagline = isDe ? "Mexikanische Küche · Cocktails · Waldcafé" : "Mexican kitchen · Cocktails · Waldcafé";
@@ -22,6 +24,8 @@ export function Footer({ lang = "de" }: { lang?: "de" | "en" }) {
             <a href={isDe ? "/agb" : "/en/agb"} className="text-xs text-white/70 underline hover:text-[#efc67e] transition-colors">
               {isDe ? "AGB" : "Terms & Conditions"}
             </a>
+            <span className="text-white/60">·</span>
+            <CookieSettingsLink label={isDe ? "Cookie-Einstellungen" : "Cookie settings"} className="text-xs text-white/70 underline hover:text-[#efc67e] transition-colors" />
           </nav>
 
           {/* Copyright + Tagline */}

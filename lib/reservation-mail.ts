@@ -1,6 +1,7 @@
 import { sendMail, type MailEnv, type MailMessage } from './mail.ts';
 export type ReservationMailDetails = { id: string; reference?: string; name: string; email: string; phone?: string; date: string; time: string; guests: number; cancelUrl?: string; reason?: string; restaurantEmail?: string };
-export const RESTAURANT_PHONE = '+49 179 6881793';
+// Landline (business card). WhatsApp stays on +49 179 6881793 (operations config: contact.whatsapp).
+export const RESTAURANT_PHONE = '+49 3381 2181443';
 const COLORS = { night: '#0b1712', deep: '#10261e', cream: '#fff8ec', ink: '#171712', gold: '#c68a3b', goldLight: '#d6a45f', red: '#a52520', sand: '#f5e8d3', muted: '#6b6f66' };
 const LOGO_URL = 'https://bailamos-waldcafe.de/email-logo.jpg';
 const SITE_URL = 'https://bailamos-waldcafe.de';

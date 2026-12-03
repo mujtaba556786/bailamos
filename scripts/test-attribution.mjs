@@ -9,7 +9,9 @@ import { Miniflare } from "miniflare";
 import { env } from "cloudflare:workers";
 import { deriveAttribution, parseAttribution, mergeAttribution, cleanToken, validSource } from "../lib/attribution.ts";
 import { captureAttribution, currentAttribution, resetAttributionMemory, decorateInternalLink, ATTRIBUTION_KEY } from "../lib/attribution-store.ts";
-import { CONSENT_KEY } from "../lib/analytics.ts";
+import { CONSENT_STORAGE_KEY } from "../lib/consent.ts";
+// The new banner stores a JSON choice; "granted"/"denied" here mean marketing allowed or not.
+const consentValue = (c) => JSON.stringify({ v: 2, analytics: c === "granted", marketing: c === "granted", at: Date.parse("2026-12-01T00:00:00Z") });
 import { berlinMidnightUtc, parseReportQuery } from "../lib/source-report.ts";
 import { createBooking } from "../lib/booking-service.ts";
 import { defaultOperations } from "../lib/operations-config.ts";
@@ -77,7 +79,7 @@ test("last non-direct click wins", () => {
 });
 
 function fakeWindow(href, referrer = "", consent = null) {
-  const store = new Map(consent ? [[CONSENT_KEY, consent]] : []);
+  const store = new Map(consent ? [[CONSENT_STORAGE_KEY, consentValue(consent)]] : []);
   return { location: { href }, document: { referrer }, localStorage: { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) }, store };
 }
 beforeEach(() => resetAttributionMemory());
@@ -111,7 +113,7 @@ test("browser: with consent it is kept for 30 days, then forgotten", () => {
   resetAttributionMemory();
   const late = fakeWindow(FB, "", "denied");
   captureAttribution(late, now);
-  late.store.set(CONSENT_KEY, "granted");
+  late.store.set(CONSENT_STORAGE_KEY, consentValue("granted"));
   currentAttribution(late, now);
   assert.match(late.store.get(ATTRIBUTION_KEY), /facebook/);
   // Storage that throws (private mode) does not break anything.
@@ -149,7 +151,7 @@ test("without consent, internal links carry the source in the URL (the site's li
 
 test("accepting cookies saves the source captured before consent (reload / later visit keeps it)", () => {
   const banner = readFileSync("components/analytics.tsx", "utf8");
-  assert.match(banner, /saveConsent\("granted"\); currentAttribution\(window\);/);
+  assert.match(banner, /if \(choice\.marketing\) \{[\s\S]*?currentAttribution\(window\);/);
   const capture = readFileSync("components/attribution-capture.tsx", "utf8");
   assert.match(capture, /decorateInternalLink\(window, link\.href\)/);
 });
