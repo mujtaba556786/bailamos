@@ -87,16 +87,16 @@ export function analyticsAllowed(storage: StorageLike | undefined, now = Date.no
   return Boolean(readConsent(storage, now)?.analytics);
 }
 
-// Withdrawing consent must also remove what Google already stored. Only cookies of these Google tags are removed.
-export const GOOGLE_COOKIE = /^(_ga(_.*)?|_gid|_gat.*|_gcl_.*|_gac_.*|FPGCLAW|FPID)$/;
-export function googleCookiesToDelete(cookieHeader: string): string[] {
+// Withdrawing consent must also remove what Google and Meta already stored. Only these tracking cookies are removed.
+export const TRACKING_COOKIE = /^(_ga(_.*)?|_gid|_gat.*|_gcl_.*|_gac_.*|FPGCLAW|FPID|_fbp|_fbc)$/;
+export function trackingCookiesToDelete(cookieHeader: string): string[] {
   return cookieHeader
     .split(';')
     .map((part) => part.split('=')[0].trim())
-    .filter((name) => GOOGLE_COOKIE.test(name));
+    .filter((name) => TRACKING_COOKIE.test(name));
 }
 
-// Expiry strings that clear a cookie on this host and on the parent domain (GA sets it on ".bailamos-waldcafe.de").
+// Expiry strings that clear a cookie on this host and on the parent domain (GA/Meta set it on ".bailamos-waldcafe.de").
 export function cookieDeletions(name: string, hostname: string): string[] {
   const expire = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/`;
   const parts = hostname.split('.');

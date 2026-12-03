@@ -6,9 +6,9 @@ import { readFileSync } from "node:fs";
 import {
   ACCEPT_ALL, ONLY_NECESSARY, DEFAULT_CONSENT, CONSENT_STORAGE_KEY, LEGACY_CONSENT_KEY, CONSENT_MAX_AGE_MS, CONSENT_VERSION,
   consentModeState, tagsAllowed, readConsent, saveConsent, marketingAllowed, analyticsAllowed,
-  googleCookiesToDelete, cookieDeletions, OPEN_CONSENT_EVENT,
+  trackingCookiesToDelete, cookieDeletions, OPEN_CONSENT_EVENT,
 } from "../lib/consent.ts";
-import { trackReservationSuccess, flushPendingConversions, successfulReservationId } from "../lib/conversion-tracking.ts";
+import { trackReservationSuccess, flushPendingConversions, successfulReservationId, cleanGuests, reservationEvent, TRACKED_STORAGE_KEY } from "../lib/conversion-tracking.ts";
 import { captureAttribution, decorateInternalLink, resetAttributionMemory, clickIdsFrom, currentClickIds, urlWithClickIds, currentAttribution, ATTRIBUTION_KEY } from "../lib/attribution-store.ts";
 import { campaignRedirect } from "../lib/campaign-redirects.ts";
 
@@ -70,10 +70,10 @@ test("storage that throws (private mode) never breaks the page", () => {
 });
 
 test("withdrawal: only Google's cookies are removed, on the host and the parent domain", () => {
-  const names = googleCookiesToDelete("_ga=GA1.1; _ga_L8BXMK1RE8=GS1; _gcl_au=1.1; _gcl_aw=GCL.1; __Host-bailamos_admin=secret; other=1; _gid=x; FPID=y");
-  assert.deepEqual(names, ["_ga", "_ga_L8BXMK1RE8", "_gcl_au", "_gcl_aw", "_gid", "FPID"]);
+  const names = trackingCookiesToDelete("_ga=GA1.1; _ga_L8BXMK1RE8=GS1; _gcl_au=1.1; _gcl_aw=GCL.1; __Host-bailamos_admin=secret; other=1; _gid=x; FPID=y; _fbp=fb.1; _fbc=fb.1.x");
+  assert.deepEqual(names, ["_ga", "_ga_L8BXMK1RE8", "_gcl_au", "_gcl_aw", "_gid", "FPID", "_fbp", "_fbc"]);
   assert.ok(!names.includes("__Host-bailamos_admin"), "the admin session cookie is never touched");
-  assert.deepEqual(googleCookiesToDelete(""), []);
+  assert.deepEqual(trackingCookiesToDelete(""), []);
   const deletions = cookieDeletions("_ga", "www.bailamos-waldcafe.de");
   assert.equal(deletions[0], "_ga=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/");
   assert.ok(deletions.includes("_ga=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/; domain=.bailamos-waldcafe.de"));
@@ -84,30 +84,30 @@ test("withdrawal: only Google's cookies are removed, on the host and the parent 
 
 test("reservation_success: before consent it waits; after the consent update it is pushed once", () => {
   const win = {};
-  assert.equal(trackReservationSuccess(successfulReservationId(true, { ok: true, reservation: { id: ID } }), win), true);
+  assert.equal(trackReservationSuccess(successfulReservationId(true, { ok: true, reservation: { id: ID } }), 4, win), true);
   assert.equal(win.dataLayer, undefined, "not in the dataLayer while no consent (GTM would replay it as denied)");
-  assert.deepEqual(win.__bailamosPendingConversions, [ID]);
-  assert.equal(trackReservationSuccess(ID, win), false, "same reservation again: ignored");
+  assert.deepEqual(win.__bailamosPendingConversions, [{ id: ID, guests: 4 }]);
+  assert.equal(trackReservationSuccess(ID, 4, win), false, "same reservation again: ignored");
   win.dataLayer = [["consent", "update", consentModeState(ACCEPT_ALL)]];
   assert.equal(flushPendingConversions(win), 1);
-  assert.deepEqual(win.dataLayer.at(-1), { event: "reservation_success", reservation_id: ID });
+  assert.deepEqual(win.dataLayer.at(-1), { event: "reservation_success", reservation_id: ID, guests: 4, value: 1, currency: "EUR" });
   assert.equal(win.dataLayer.length, 2, "pushed right after the consent update");
   assert.equal(flushPendingConversions(win), 0, "a second flush pushes nothing");
-  assert.equal(trackReservationSuccess(ID, win), false);
+  assert.equal(trackReservationSuccess(ID, 4, win), false);
   assert.equal(win.dataLayer.filter((e) => e.event === "reservation_success").length, 1, "exactly once");
 });
 
 test("reservation_success: with consent already given it is pushed immediately", () => {
   const win = {};
   flushPendingConversions(win);
-  assert.equal(trackReservationSuccess(ID, win), true);
-  assert.deepEqual(win.dataLayer, [{ event: "reservation_success", reservation_id: ID }]);
+  assert.equal(trackReservationSuccess(ID, 4, win), true);
+  assert.deepEqual(win.dataLayer, [{ event: "reservation_success", reservation_id: ID, guests: 4, value: 1, currency: "EUR" }]);
   assert.equal(flushPendingConversions(undefined), 0);
 });
 
 test("reservation_success: declined consent means it is never sent", () => {
   const win = {};
-  trackReservationSuccess(ID, win);
+  trackReservationSuccess(ID, 4, win);
   // "Nur notwendige": the banner never calls flushPendingConversions (applyChoice returns before GTM).
   assert.equal(win.dataLayer, undefined);
 });
@@ -242,7 +242,7 @@ test("phone: landline everywhere, WhatsApp keeps the mobile number", async () =>
 test("edge cases: no browser window, broken links, storage that throws", () => {
   assert.equal(trackReservationSuccess(ID), false, "server rendering: no window");
   assert.equal(flushPendingConversions(), 0);
-  assert.equal(trackReservationSuccess(null, {}), false);
+  assert.equal(trackReservationSuccess(null, 2, {}), false);
   captureAttribution(fakeWindow(`https://bailamos-waldcafe.de/?gclid=${GCLID}`), NOW);
   assert.equal(decorateInternalLink(fakeWindow("https://bailamos-waldcafe.de/"), "http://[bad"), "http://[bad");
   const throwing = { location: { href: "https://bailamos-waldcafe.de/" }, document: { referrer: "" }, localStorage: { getItem() { throw new Error("blocked"); }, setItem() { throw new Error("blocked"); }, removeItem() {} } };
@@ -254,4 +254,78 @@ test("edge cases: no browser window, broken links, storage that throws", () => {
   assert.deepEqual(currentClickIds(), { gclid: other });
   assert.equal(campaignRedirect("/reservieren/weihnachten", "?"), "/reservieren");
   assert.equal(campaignRedirect("/", ""), null);
+});
+
+test("event payload: only allowlisted, validated fields (guests 1–100, value 1, EUR)", () => {
+  assert.deepEqual(reservationEvent(ID, 6), { event: "reservation_success", reservation_id: ID, guests: 6, value: 1, currency: "EUR" });
+  assert.deepEqual(reservationEvent(ID, null), { event: "reservation_success", reservation_id: ID, value: 1, currency: "EUR" }, "invalid guests are left out");
+  for (const ok of [1, 24, 100, "8"]) assert.equal(cleanGuests(ok), Number(ok));
+  for (const bad of [0, -1, 101, 2.5, NaN, "2a", "<script>alert(1)</script>", "1e2", null, undefined, {}, [3], true]) assert.equal(cleanGuests(bad), null, String(bad));
+  const win = { __bailamosTagsReady: true };
+  trackReservationSuccess(ID, "<img src=x onerror=alert(1)>", win);
+  assert.deepEqual(win.dataLayer, [{ event: "reservation_success", reservation_id: ID, value: 1, currency: "EUR" }], "nothing from the page ends up in the dataLayer unvalidated");
+  assert.equal(trackReservationSuccess("R-<script>", 2, { __bailamosTagsReady: true }), false);
+});
+
+test("dedupe across reload / back: after consent the id is remembered for the tab (sessionStorage)", () => {
+  const session = memoryStorage();
+  const first = { __bailamosTagsReady: true, sessionStorage: session };
+  assert.equal(trackReservationSuccess(ID, 2, first), true);
+  assert.deepEqual(JSON.parse(session.store.get(TRACKED_STORAGE_KEY)), [ID]);
+  // Reload: a new page (fresh memory) in the same tab, e.g. the success response handled again.
+  const reloaded = { __bailamosTagsReady: true, sessionStorage: session };
+  assert.equal(trackReservationSuccess(ID, 2, reloaded), false, "same reservation_id after reload: not pushed");
+  assert.equal(reloaded.dataLayer, undefined);
+  // Pending (before consent) + already sent in this tab: flushing skips it.
+  const back = { sessionStorage: session, __bailamosPendingConversions: [{ id: ID, guests: 2 }] };
+  assert.equal(flushPendingConversions(back), 0);
+  assert.equal(back.dataLayer, undefined);
+  // Another reservation still counts; the list keeps at most 20 ids; junk in storage is ignored.
+  const other = "R-00000000-0000-4000-8000-000000000002";
+  assert.equal(trackReservationSuccess(other, 3, { __bailamosTagsReady: true, sessionStorage: session }), true);
+  for (let i = 0; i < 30; i++) trackReservationSuccess(`R-00000000-0000-4000-8000-${String(100 + i).padStart(12, "0")}`, 2, { __bailamosTagsReady: true, sessionStorage: session });
+  assert.equal(JSON.parse(session.store.get(TRACKED_STORAGE_KEY)).length, 20);
+  session.store.set(TRACKED_STORAGE_KEY, '["<script>", 5, null]');
+  assert.equal(trackReservationSuccess(ID, 2, { __bailamosTagsReady: true, sessionStorage: session }), true, "invalid stored values are dropped");
+  session.store.set(TRACKED_STORAGE_KEY, "{broken");
+  assert.equal(trackReservationSuccess(other, 2, { __bailamosTagsReady: true, sessionStorage: memoryStorage({ [TRACKED_STORAGE_KEY]: "{broken" }) }), true);
+});
+
+test("before consent nothing is written to sessionStorage; blocked storage still dedupes in memory", () => {
+  const session = memoryStorage();
+  const win = { sessionStorage: session };
+  trackReservationSuccess(ID, 2, win);
+  assert.equal(session.store.size, 0, "no device storage without consent (§ 25 TDDDG)");
+  flushPendingConversions(win);
+  assert.equal(win.dataLayer.length, 1);
+  assert.ok(session.store.has(TRACKED_STORAGE_KEY), "remembered only once consent was given");
+  const blocked = { __bailamosTagsReady: true, sessionStorage: { getItem() { throw new Error("blocked"); }, setItem() { throw new Error("blocked"); } } };
+  assert.equal(trackReservationSuccess(ID, 2, blocked), true);
+  assert.equal(trackReservationSuccess(ID, 2, blocked), false);
+  assert.equal(blocked.dataLayer.length, 1);
+});
+
+test("fbclid (Meta) is carried like gclid before consent, never to our API", () => {
+  const FBCLID = "IwAR2xYz_abc-DEF1234567890";
+  const win = fakeWindow(`https://bailamos-waldcafe.de/?fbclid=${FBCLID}`);
+  captureAttribution(win, NOW);
+  assert.deepEqual(currentClickIds(), { fbclid: FBCLID });
+  const next = new URL(decorateInternalLink(win, "/reservieren"));
+  assert.equal(next.searchParams.get("fbclid"), FBCLID);
+  assert.equal(next.searchParams.get("bsrc"), "facebook");
+  assert.equal(decorateInternalLink(win, "/api/reservations"), "/api/reservations");
+  assert.match(urlWithClickIds("https://bailamos-waldcafe.de/reservieren"), new RegExp(`fbclid=${FBCLID}`));
+  assert.deepEqual(clickIdsFrom(`https://bailamos-waldcafe.de/?fbclid=${"a".repeat(501)}`), {}, "over-long values are dropped");
+});
+
+test("privacy texts and banner name the Meta Pixel; CSP allows Google's Ads hosts and Meta", () => {
+  for (const file of ["app/datenschutz/page.tsx", "app/en/datenschutz/page.tsx"]) {
+    const text = readFileSync(file, "utf8");
+    for (const word of ["Meta Pixel", "Meta Platforms Ireland Limited", "_fbp", "Art. 26", "fbclid"]) assert.ok(text.includes(word), `${file}: ${word}`);
+  }
+  const banner = readFileSync("components/analytics.tsx", "utf8");
+  assert.match(banner, /Google Ads und Meta Pixel/);
+  assert.match(banner, /Google Ads and Meta Pixel/);
+  const csp = readFileSync("middleware.ts", "utf8");
+  for (const host of ["https://www.googletagmanager.com", "https://*.google-analytics.com", "https://www.googleadservices.com", "https://connect.facebook.net", "https://www.facebook.com", "https://www.google.de", "https://pagead2.googlesyndication.com"]) assert.ok(csp.includes(host), host);
 });

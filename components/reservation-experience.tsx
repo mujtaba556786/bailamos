@@ -18,7 +18,7 @@ function displayDate(value: string, locale: Locale) {
   return new Intl.DateTimeFormat(locale === "de" ? "de-DE" : "en-US", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Europe/Berlin" }).format(new Date(`${value}T12:00:00`));
 }
 
-type Result = { ok?: boolean; error?: string; tables?: { id: string }[]; times?:string[]; maxGuests?:number; horizonDays?:number; guestLimit?:number; largeGroupNote?:{de:string;en:string}; reservation?: { id: string }; cancellationToken?: string };
+type Result = { ok?: boolean; error?: string; tables?: { id: string }[]; times?:string[]; maxGuests?:number; horizonDays?:number; guestLimit?:number; largeGroupNote?:{de:string;en:string}; reservation?: { id: string }; cancellationToken?: string; blocked?: boolean; blockedReason?: string; contact?: { phone?: string; email?: string } };
 const emptyDetails = { name: "", phone: "", email: "", occasion: "", dietary: "", notes: "" };
 
 // children: the server-rendered info block (address, hours, how to book). Shown below the form, hidden after sending.
@@ -88,7 +88,7 @@ export function ReservationExperience({locale,children,limits}:{locale:Locale;ch
       const url = `${window.location.origin}/reservierungen/${result.reservation.id}/stornieren?token=${encodeURIComponent(result.cancellationToken)}${locale==="en"?"&lang=en":""}`;
       setId(result.reservation.id); setManageUrl(url); setStep(3);
       // Conversion for GTM (Google Ads / Meta): only here, after the API confirmed the reservation; id only, no personal data.
-      trackReservationSuccess(successfulReservationId(response.ok, result));
+      trackReservationSuccess(successfulReservationId(response.ok, result), guests);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : L("Die Verbindung wurde unterbrochen. Bitte erneut versuchen – Ihre Anfrage wird nicht doppelt gespeichert.","The connection was interrupted. Please try again—your request will not be duplicated."));
     } finally { setSaving(false); }

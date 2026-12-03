@@ -98,9 +98,13 @@ test("the browser never sends or stores the admin key (no x-admin-key header, no
   for (const dir of ["app", "components", "lib"]) for (const file of await readdir(new URL(`../${dir}/`, import.meta.url), { recursive: true })) {
     if (!/\.(tsx?|mjs)$/.test(file)) continue;
     const text = await readFile(new URL(`../${dir}/${file}`, import.meta.url), "utf8");
-    if (/x-admin-key|bailamos-admin-key|sessionStorage/.test(text)) hits.push(`${dir}/${file}`);
+    if (/x-admin-key|bailamos-admin-key/.test(text)) hits.push(`${dir}/${file}`);
+    // sessionStorage is allowed only for the conversion dedupe (reservation ids after cookie consent), never for admin data.
+    else if (/sessionStorage/.test(text) && `${dir}/${file}` !== "lib/conversion-tracking.ts") hits.push(`${dir}/${file}`);
   }
   assert.deepEqual(hits, []);
+  const tracking = await readFile(new URL("../lib/conversion-tracking.ts", import.meta.url), "utf8");
+  assert.doesNotMatch(tracking, /admin|__Host-/i, "the dedupe stores reservation ids only");
 });
 
 test("no source file falls back to a hard-coded admin or staff key", async () => {
