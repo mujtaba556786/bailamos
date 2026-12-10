@@ -4,7 +4,8 @@ import { changeStatus } from '../../../../lib/booking-service.ts';
 import { bookingResponse, readBody } from '../../../../lib/booking-http.ts';
 import { BookingError, addDays, berlinDate, validDate } from '../../../../lib/booking-policy.ts';
 import { getOperations } from '../../../../lib/operations-config.ts';
-import { sendReservationMail, type ReservationMailKind } from '../../../../lib/reservation-mail.ts';
+import { sendReservationMailResult, type MailResult, type ReservationMailKind } from '../../../../lib/reservation-mail.ts';
+import { adminRateLimit } from '../../../../lib/admin-rate-limit.ts';
 async function database(request: Request) {
   await requireTab(request, 'reservations', 'statistics');
   if (!env.DB) throw new Error('Missing DB');
@@ -52,10 +53,14 @@ async function mailDetails(db: D1Database, id: string, reason = '') {
   return {id,reference:row.short_code?String(row.short_code):undefined,name:String(row.customer_name),email:String(row.customer_email),date:String(row.date),time:String(row.time),guests:Number(row.guest_count),reason,restaurantEmail:config.restaurant.contact.email||undefined};
 }
 const mailKinds: Record<string, ReservationMailKind> = {confirmed:'confirmed',declined:'declined',cancelled:'restaurant-cancelled'};
-// The outcome goes into the booking history ("Verlauf"), so the admin can see whether the guest got the e-mail.
-async function recordMail(db: D1Database, id: string, status: string, version: number, sent: boolean, eventId: string) {
+// The outcome goes into the booking history ("Verlauf"), so the admin can see whether the guest got the e-mail,
+// and if not, why (e.g. "E-Mail fehlgeschlagen: Zeitüberschreitung bei TLS-Handshake").
+function mailReason(result: MailResult) {
+  return result.sent ? 'E-Mail gesendet' : `E-Mail fehlgeschlagen${result.reason ? `: ${result.reason}` : ''}`.slice(0, 200);
+}
+async function recordMail(db: D1Database, id: string, status: string, version: number, result: MailResult, eventId: string) {
   await db.prepare(`INSERT INTO reservation_events (id,reservation_id,previous_status,status,actor,reason,version,created_at) VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING`)
-    .bind(eventId,id,status,status,'system',sent ? 'E-Mail gesendet' : 'E-Mail fehlgeschlagen',version,new Date().toISOString()).run();
+    .bind(eventId,id,status,status,'system',mailReason(result),version,new Date().toISOString()).run();
 }
 export async function PATCH(request: Request) {
   return bookingResponse(async () => {
@@ -70,7 +75,7 @@ export async function PATCH(request: Request) {
     const wantsMail = b.status === 'confirmed' || b.notifyGuest !== false;
     if (result.changed && kind && wantsMail) {
       const details = await mailDetails(db,b.id,reason);
-      if (details) await recordMail(db,b.id,b.status,result.version,await sendReservationMail(env,kind,details),`${b.id}:mail:${result.version}`);
+      if (details) await recordMail(db,b.id,b.status,result.version,await sendReservationMailResult(env,kind,details),`${b.id}:mail:${result.version}`);
     }
     return result;
   });
@@ -80,6 +85,8 @@ export async function POST(request: Request) {
   return bookingResponse(async () => {
     await requireAdmin(request);
     if (!env.DB) throw new Error('Missing DB');
+    // Each click opens an SMTP session; limited so a stuck button or script cannot hammer the mail server.
+    await adminRateLimit(env.DB, request, 'resend');
     const b = await readBody(request);
     if (!b || typeof b.id !== 'string' || b.action !== 'resend-mail') throw new BookingError(400,'INVALID_REQUEST','Ungültige Anfrage.');
     const row = await env.DB.prepare('SELECT status,version,change_reason,updated_by,customer_email FROM reservations WHERE id = ?').bind(b.id).first<{status:string;version:number;change_reason:string;updated_by:string;customer_email:string}>();
@@ -90,8 +97,8 @@ export async function POST(request: Request) {
     if (!kind) throw new BookingError(409,'NO_MAIL','Für diesen Status gibt es keine E-Mail.');
     const details = await mailDetails(env.DB,b.id,row.change_reason || '');
     if (!details) throw new BookingError(404,'NOT_FOUND','Reservierung nicht gefunden.');
-    const sent = await sendReservationMail(env,kind,details);
-    await recordMail(env.DB,b.id,row.status,row.version,sent,`${b.id}:mail:${row.version}:${crypto.randomUUID()}`);
-    return {ok:true,sent};
+    const mail = await sendReservationMailResult(env,kind,details);
+    await recordMail(env.DB,b.id,row.status,row.version,mail,`${b.id}:mail:${row.version}:${crypto.randomUUID()}`);
+    return mail.sent ? {ok:true,sent:true} : {ok:true,sent:false,reason:mail.reason};
   });
 }

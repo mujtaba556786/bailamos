@@ -6,8 +6,9 @@ import { digest } from "./booking-service.ts";
 // booking: each new online booking sends emails and a Telegram alert, so a script must not be able to flood them.
 // lookup: checks of a personal booking link (id + token) per visitor; cancel: cancellations, which send an email.
 // newsletter: starting a send to all subscribers; testmail: single test emails from the E-Mail tab.
+// resend: "Erneut senden" for a booking mail (one SMTP session per click).
 // upload: signed-in admins only (a menu import uploads 150+ photos at once); login: attempts per visitor (wrong keys are limited separately).
-export const ADMIN_LIMITS = { upload: 300, publish: 120, booking: 8, lookup: 30, cancel: 20, newsletter: 10, testmail: 20, login: 20 } as const;
+export const ADMIN_LIMITS = { upload: 300, publish: 120, booking: 8, lookup: 30, cancel: 20, newsletter: 10, testmail: 20, resend: 30, login: 20 } as const;
 export type AdminAction = keyof typeof ADMIN_LIMITS;
 const HOUR = 3600;
 
@@ -36,6 +37,7 @@ export async function adminRateLimit(db: D1Database | undefined, request: Reques
       cancel: "Zu viele Stornierungen in kurzer Zeit. Bitte rufen Sie uns an. / Too many cancellations in a short time. Please call us.",
       newsletter: "Zu viele Aussendungen in kurzer Zeit. Bitte in einer Stunde erneut versuchen.",
       testmail: "Zu viele Testmails in kurzer Zeit. Bitte in einer Stunde erneut versuchen.",
+      resend: "Zu viele Sendeversuche in kurzer Zeit. Bitte in einer Stunde erneut versuchen.",
     };
     throw new BookingError(429, "TOO_MANY_REQUESTS", messages[action]);
   }

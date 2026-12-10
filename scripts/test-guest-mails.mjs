@@ -126,14 +126,17 @@ test("a failed mail is logged in the history and 'Erneut senden' works, for the 
   const db = await freshDb(), { reservation } = await book(db);
   globalThis.__mailFail = true;
   assert.equal((await patch(reservation.id, "declined", 0, { reason: "x" })).status, 200);
-  assert.deepEqual(mailEvents(await events(reservation.id)), ["E-Mail fehlgeschlagen"]);
+  assert.deepEqual(mailEvents(await events(reservation.id)), ["E-Mail fehlgeschlagen: smtp down"]);
   assert.equal((await POST(admin("POST", "/api/admin/reservations", { id: reservation.id, action: "resend-mail" }, STAFF))).status, 403);
   assert.equal((await POST(admin("POST", "/api/admin/reservations", { id: reservation.id, action: "resend-mail" }, "wrong"))).status, 401);
+  // A failed resend reports the reason to the admin and records it in the history.
+  const failed = await POST(admin("POST", "/api/admin/reservations", { id: reservation.id, action: "resend-mail" }));
+  assert.deepEqual(await failed.json(), { ok: true, sent: false, reason: "smtp down" });
   globalThis.__mailFail = false;
   const resend = await POST(admin("POST", "/api/admin/reservations", { id: reservation.id, action: "resend-mail" }));
   assert.deepEqual(await resend.json(), { ok: true, sent: true });
   assert.equal(globalThis.__mails.length, 1);
-  assert.deepEqual(mailEvents(await events(reservation.id)).sort(), ["E-Mail fehlgeschlagen", "E-Mail gesendet"]);
+  assert.deepEqual(mailEvents(await events(reservation.id)).sort(), ["E-Mail fehlgeschlagen: smtp down", "E-Mail fehlgeschlagen: smtp down", "E-Mail gesendet"]);
   assert.equal((await POST(admin("POST", "/api/admin/reservations", { id: reservation.id, action: "nope" }))).status, 400);
   assert.equal((await POST(admin("POST", "/api/admin/reservations", { id: "missing", action: "resend-mail" }))).status, 404);
 });

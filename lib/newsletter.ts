@@ -1,5 +1,6 @@
 import { digest } from './booking-service.ts';
 import { sendMail, type MailEnv, type MailMessage } from './mail.ts';
+import { mailFailureReason } from './mail-error.ts';
 import { button, esc, heading, layout } from './reservation-mail.ts';
 
 // Newsletter sign-up is double opt-in: the guest first clicks a link in an email.
@@ -26,8 +27,8 @@ export async function requestNewsletterConfirmation(db: D1Database, env: MailEnv
     .bind(email, name, source, stamp, stamp, stamp, await digest(token), unsubscribe).run();
   try {
     await sendMail(env, confirmationMessage(email, `${SITE_URL}/api/newsletter/confirm?token=${token}`));
-  } catch {
-    console.error('Newsletter confirmation mail failed');
+  } catch (error) {
+    console.error('Newsletter confirmation mail failed', mailFailureReason(error));
   }
   return true;
 }

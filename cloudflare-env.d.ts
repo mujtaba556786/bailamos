@@ -11,6 +11,8 @@ declare namespace Cloudflare {
     SOCIAL_TOKEN_ENCRYPTION_KEY?: string;
     TIKTOK_CLIENT_KEY?: string;
     TIKTOK_CLIENT_SECRET?: string;
+    // Cloudflare Email Sending (send_email binding); SMTP below is only the fallback.
+    EMAIL?: SendEmail;
     SMTP_HOST?: string;
     SMTP_PORT?: string;
     SMTP_USER?: string;

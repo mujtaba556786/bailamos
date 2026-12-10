@@ -1,4 +1,5 @@
 import { sendMail, type MailEnv, type MailMessage } from './mail.ts';
+import { mailFailureReason } from './mail-error.ts';
 export type ReservationMailDetails = { id: string; reference?: string; name: string; email: string; phone?: string; date: string; time: string; guests: number; cancelUrl?: string; reason?: string; restaurantEmail?: string };
 // Landline (business card). WhatsApp stays on +49 179 6881793 (operations config: contact.whatsapp).
 export const RESTAURANT_PHONE = '+49 3381 2181443';
@@ -195,13 +196,19 @@ export function ownerRequestMessage(r: ReservationMailDetails): MailMessage {
   return { to: CONTACT, subject: `Neue Anfrage: ${summary} · ${r.name}`, text, html };
 }
 export type ReservationMailKind = 'request' | 'confirmed' | 'owner' | 'declined' | 'restaurant-cancelled' | 'guest-cancelled' | 'guest-cancel-notice';
+export type MailResult = { sent: boolean; reason?: string };
 export async function sendReservationMail(env: MailEnv, kind: ReservationMailKind, r: ReservationMailDetails) {
+  return (await sendReservationMailResult(env, kind, r)).sent;
+}
+// Like sendReservationMail, but also says why a mail failed (short, no addresses or secrets) for the admin history.
+export async function sendReservationMailResult(env: MailEnv, kind: ReservationMailKind, r: ReservationMailDetails): Promise<MailResult> {
   const message = kind === 'request' ? requestMessage(r) : kind === 'confirmed' ? confirmedMessage(r) : kind === 'owner' ? ownerRequestMessage(r) : kind === 'declined' ? restaurantDecisionMessage(r, 'declined') : kind === 'restaurant-cancelled' ? restaurantDecisionMessage(r, 'cancelled') : kind === 'guest-cancel-notice' ? guestCancelNoticeMessage(r) : guestCancelledMessage(r);
   try {
     await sendMail(env, message);
-    return true;
+    return { sent: true };
   } catch (error) {
-    console.error('Reservation mail failed', kind, error instanceof Error ? error.message : 'unknown');
-    return false;
+    const reason = mailFailureReason(error);
+    console.error('Reservation mail failed', kind, reason);
+    return { sent: false, reason };
   }
 }
