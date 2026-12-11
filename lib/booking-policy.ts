@@ -65,6 +65,7 @@ export function validateGuests(value: unknown,config?:OperationsConfig): asserts
   if (value > maxOnline) throw new BookingError(422, "GROUP_REQUEST_REQUIRED", `Online können wir aktuell bis zu ${maxOnline} Personen reservieren. Für größere Gruppen stimmen Sie die Plätze bitte direkt mit dem Restaurant ab.`);
 }
 import { OPENING_DATE } from "./opening-state.ts";
+import { FIRST_ONLINE_BOOKING_MINUTE } from "./online-booking-start.ts";
 const FIRST_BOOKABLE_MINUTE_ON_OPENING_DAY = 17 * 60; // TODO: make this an admin setting
 const weekdays = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"] as const;
 export function serviceWindow(date: string,config?:OperationsConfig): [number, number] | null {
@@ -72,8 +73,10 @@ export function serviceWindow(date: string,config?:OperationsConfig): [number, n
   const hours = policy(config).restaurant.openingHours[day];
   if (hours === "closed") return null;
   const [open, close] = hours.split("-").map(minuteOfDay);
-  // Opening day: bookings start at 17:00 (the opening event starts then too). Other days keep their hours.
-  const first = date === OPENING_DATE ? Math.max(open, FIRST_BOOKABLE_MINUTE_ON_OPENING_DAY) : open;
+  // Opening day: bookings start at 17:00 (the opening event starts then too). Other days: online bookings start at 12:30 at the earliest.
+  const floor = date === OPENING_DATE ? FIRST_BOOKABLE_MINUTE_ON_OPENING_DAY : FIRST_ONLINE_BOOKING_MINUTE;
+  // Only raise the start when the floor falls inside the day's hours (late-opening days keep their own start).
+  const first = open < floor && floor < (close <= open ? close + 1440 : close) ? floor : open;
   return [first, close <= open ? close + 1440 : close];
 }
 

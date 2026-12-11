@@ -45,13 +45,39 @@ test("placeholder wording in events is caught before saving", async () => {
   assert.equal(placeholderErrors(good).length, 0);
 });
 
-test("opening day bookings start at 17:00, other days keep their hours", async () => {
+test("opening day bookings start at 17:00, other days start online at 12:30", async () => {
   const { serviceWindow, serviceTimes } = await import("../lib/booking-policy.ts");
   const openingDay = serviceWindow("2026-11-27");
   assert.equal(openingDay[0], 17 * 60);
   const lateDay = serviceWindow("2026-12-01");
-  assert.equal(lateDay[0], 12 * 60);
+  assert.equal(lateDay[0], 12 * 60 + 30);
   const times = serviceTimes("2026-11-27", new Date("2026-11-16T10:00:00Z"));
   assert.equal(times[0], "17:00");
   assert.ok(!times.includes("16:30"));
+});
+
+test("online bookings start at 12:30 although the restaurant opens at 12:00", async () => {
+  const { serviceTimes, slot, BookingError } = await import("../lib/booking-policy.ts");
+  const { defaultOperations } = await import("../lib/operations-config.ts");
+  const now = new Date("2026-12-11T06:00:00Z"); // 07:00 in Berlin, the day before
+  const times = serviceTimes("2026-12-12", now, defaultOperations);
+  assert.equal(times[0], "12:30");
+  assert.ok(!times.includes("12:00"));
+  assert.ok(times.includes("13:00") && times.includes("20:00"));
+  assert.equal(times.at(-1), "20:00"); // last start still fits a 2-hour table before 22:00
+  // The server refuses 12:00 too, so the API cannot be used to book it directly.
+  assert.throws(() => slot("2026-12-12", "12:00", now, defaultOperations), (e) => e instanceof BookingError && e.code === "OUTSIDE_SERVICE");
+  assert.equal(slot("2026-12-12", "12:30", now, defaultOperations).time, "12:30");
+});
+
+test("days opening at or after 12:30 keep their own first slot", async () => {
+  const { serviceWindow, serviceTimes } = await import("../lib/booking-policy.ts");
+  const { defaultOperations } = await import("../lib/operations-config.ts");
+  const config = structuredClone(defaultOperations);
+  config.restaurant.openingHours.saturday = "18:00-23:00";
+  config.restaurant.openingHours.sunday = "11:00-22:00";
+  config.restaurant.openingHours.monday = "22:00-01:00";
+  assert.equal(serviceWindow("2026-12-12", config)[0], 18 * 60);
+  assert.equal(serviceTimes("2026-12-13", new Date("2026-12-11T06:00:00Z"), config)[0], "12:30");
+  assert.deepEqual(serviceWindow("2026-12-14", config), [22 * 60, 25 * 60]);
 });

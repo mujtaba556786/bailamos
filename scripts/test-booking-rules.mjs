@@ -63,6 +63,10 @@ test("exampleSlots uses opening hours, interval and table time", () => {
   assert.deepEqual(exampleSlots("22:00-01:00", 60, 120, 3), ["22:00", "23:00"]);
   assert.deepEqual(exampleSlots("closed", 30, 120), []);
   assert.deepEqual(exampleSlots("12:00-15:00", 0, 120), []);
+  // With the 12:30 online floor: earlier openings start at 12:30, later ones keep their start.
+  assert.deepEqual(exampleSlots("12:00-22:00", 30, 120, 3, 750), ["12:30", "13:00", "13:30", "14:00"]);
+  assert.deepEqual(exampleSlots("17:00-19:00", 30, 120, 3, 750), ["17:00"]);
+  assert.deepEqual(exampleSlots("10:00-12:00", 30, 60, 3, 750), ["10:00", "10:30", "11:00"]);
 });
 
 const hours = { monday: "closed", tuesday: "closed", wednesday: "closed", thursday: "closed", friday: "12:00-22:00", saturday: "12:00-22:00", sunday: "closed" };
@@ -71,10 +75,10 @@ const rules = { durationMinutes: 120, intervalMinutes: 30, maximumGuests: 10, gu
 test("bookingSummary describes what guests will see", () => {
   // 2026-11-13 is a Friday.
   assert.equal(bookingSummary({ openingHours: hours, rules, horizonDays: 60, blockedDates: ["2026-12-31", "2026-01-01"], today: "2026-11-13" }),
-    "Gäste sehen: 12:00, 12:30, 13:00 … · Tisch 2 Std. belegt · bis 6 Personen online · buchbar bis 12.01.2027 · 1 gesperrter Tag");
+    "Gäste sehen: 12:30, 13:00, 13:30 … · Tisch 2 Std. belegt · bis 6 Personen online · buchbar bis 12.01.2027 · 1 gesperrter Tag");
   // On a closed day it shows the next open day; other durations and counts read naturally.
   const sunday = bookingSummary({ openingHours: hours, rules: { ...rules, durationMinutes: 90, guestSelectLimit: 1 }, horizonDays: 1, blockedDates: [], today: "2026-11-15" });
-  assert.match(sunday, /^Gäste sehen \(Freitag\): 12:00/);
+  assert.match(sunday, /^Gäste sehen \(Freitag\): 12:30/);
   assert.match(sunday, /Tisch 1 Std\. 30 Min\. belegt · bis 1 Person online · buchbar bis 16\.11\.2026 · 0 gesperrte Tage$/);
   assert.match(bookingSummary({ openingHours: hours, rules: { ...rules, durationMinutes: 45, intervalMinutes: 15 }, horizonDays: 1, blockedDates: [], today: "2026-11-13" }), /Tisch 45 Min\. belegt/);
   assert.match(bookingSummary({ openingHours: Object.fromEntries(Object.keys(hours).map((d) => [d, "closed"])), rules, horizonDays: 1, blockedDates: ["2026-11-20", "2026-11-21"], today: "2026-11-13" }), /^Keine Startzeiten .* · 2 gesperrte Tage$/);
