@@ -1,6 +1,7 @@
 import restaurant from "../data/restaurant.json" with { type: "json" };
 import tables from "../data/tables.json" with { type: "json" };
 import type { OperationsConfig } from "./operations-config.ts";
+import { isTimeBlocked, BLOCKED_PERIOD_MESSAGE } from "./blocked-periods.ts";
 
 export const TIME_ZONE = "Europe/Berlin";
 export const DURATION = restaurant.reservation.durationMinutes;
@@ -97,6 +98,8 @@ export function wallTimeToEpoch(date: string, time: string) {
 export function slot(date: unknown, time: unknown, now = new Date(),config?:OperationsConfig) {
   validateDate(date, now,config);
   if (typeof time !== "string" || !/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) throw new BookingError(400, "INVALID_TIME", "Bitte wählen Sie eine gültige Uhrzeit.");
+  // Temporary online block (admin "Temporäre Reservierungssperre"). Only new online bookings pass through slot().
+  if (isTimeBlocked(config?.booking.blockedPeriods, date, time)) throw new BookingError(422, "BLOCKED_PERIOD", BLOCKED_PERIOD_MESSAGE);
   const p=policy(config),duration=p.restaurant.reservation.durationMinutes,interval=p.restaurant.reservation.intervalMinutes;
   const window = serviceWindow(date,config);
   if (!window) throw new BookingError(422, "CLOSED", "An diesem Tag haben wir geschlossen. Bitte wählen Sie einen anderen Tag.");

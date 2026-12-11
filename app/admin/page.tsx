@@ -11,6 +11,7 @@ import { AdminContent } from "../../components/admin-content";
 import { AdminMenu } from "../../components/admin-menu";
 import { AdminOperations } from "../../components/admin-operations";
 import { AdminClosedDays } from "../../components/admin-closed-days";
+import { AdminBlockedPeriods } from "../../components/admin-blocked-periods";
 import { AdminSeo } from "../../components/admin-seo";
 import { AdminMarketingStudio } from "../../components/admin-marketing-studio";
 import { AdminConfirmDialog } from "../../components/admin-confirm-dialog";
@@ -200,6 +201,7 @@ export default function Admin(){
         </div>
       </section>
 
+      <AdminBlockedPeriods/>
       <details className="group mt-8 rounded-[2rem] bg-white shadow-sm">
         <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 sm:px-7 [&::-webkit-details-marker]:hidden"><span className="flex items-center gap-2 font-display text-2xl"><CalendarX size={19} aria-hidden="true" className="text-[#a52520]"/>Online-Buchungen sperren</span><ChevronRight size={20} aria-hidden="true" className="transition group-open:rotate-90"/></summary>
         <div className="border-t border-[#10261e]/10 p-5 sm:p-7"><AdminClosedDays adminKey={key} embedded/></div>

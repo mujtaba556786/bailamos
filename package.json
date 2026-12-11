@@ -46,7 +46,8 @@
     "test:consent": "node --import ./scripts/test-hooks/register.mjs --test --experimental-test-coverage --test-coverage-include=lib/consent.ts --test-coverage-include=lib/conversion-tracking.ts --test-coverage-include=lib/attribution-store.ts --test-coverage-include=lib/campaign-redirects.ts scripts/test-consent.mjs",
     "test:conversion-tracking": "node --import ./scripts/test-hooks/register.mjs --test --experimental-test-coverage --test-coverage-include=lib/conversion-tracking.ts scripts/test-conversion-tracking.mjs",
     "test:attribution": "node --import ./scripts/test-hooks/register.mjs --test --experimental-test-coverage --test-coverage-include=lib/attribution.ts --test-coverage-include=lib/attribution-store.ts --test-coverage-include=lib/source-report.ts --test-coverage-include=app/api/admin/sources/route.ts scripts/test-attribution.mjs",
-    "test:admin-session": "node --import ./scripts/test-hooks/register.mjs --test --experimental-test-coverage --test-coverage-include=lib/admin-session.ts --test-coverage-include=lib/admin-auth.ts --test-coverage-include=lib/upload-queue.ts --test-coverage-include=app/api/admin/session/route.ts --test-coverage-include=lib/admin-rate-limit.ts scripts/test-admin-session.mjs"
+    "test:admin-session": "node --import ./scripts/test-hooks/register.mjs --test --experimental-test-coverage --test-coverage-include=lib/admin-session.ts --test-coverage-include=lib/admin-auth.ts --test-coverage-include=lib/upload-queue.ts --test-coverage-include=app/api/admin/session/route.ts --test-coverage-include=lib/admin-rate-limit.ts scripts/test-admin-session.mjs",
+    "test:blocked-periods": "node --import ./scripts/test-hooks/register.mjs --test --experimental-test-coverage --test-coverage-include=lib/blocked-periods.ts --test-coverage-include=app/api/admin/blocked-periods/route.ts scripts/test-blocked-periods.mjs"
   },
   "dependencies": {
     "drizzle-orm": "0.45.2",

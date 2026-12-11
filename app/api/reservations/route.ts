@@ -12,13 +12,19 @@ import { getOperations } from '../../../lib/operations-config.ts';
 import {getMarketingContent} from '../../../lib/marketing-content.ts';
 import {openingActive} from '../../../lib/opening.ts';
 import {BookingError} from '../../../lib/booking-policy.ts';
+import {mergedRanges} from '../../../lib/blocked-periods.ts';
 export async function GET(request: Request) {
   return bookingResponse(async () => {
     if (!env.DB) throw new Error('Missing DB');
     const {config}=await getOperations(env.DB),q = new URL(request.url).searchParams;
     const date = q.get('date') || '', time = q.get('time') || '', guests = Number(q.get('guests'));
     validateGuests(guests,config);
-    if(!time)return {times:serviceTimes(date,new Date(),config),blocked:config.restaurant.reservation.blockedDates.includes(date),blockedReason:(config.restaurant.reservation.blockedReasons as Record<string,string>|undefined)?.[date]||'',contact:{phone:config.restaurant.contact.phone,email:config.restaurant.contact.email},maxGuests:onlineMaxGuests(config),horizonDays:config.booking.horizonDays,guestLimit:config.restaurant.reservation.guestSelectLimit,largeGroupNote:{de:groupNoteText(config.restaurant.reservation.largeGroupNote.de,onlineMaxGuests(config),displayPhone(config.restaurant.contact.phone)),en:groupNoteText(config.restaurant.reservation.largeGroupNote.en,onlineMaxGuests(config),displayPhone(config.restaurant.contact.phone))}};
+    if(!time){const now=new Date(),times=serviceTimes(date,now,config);
+    // Temporary blocks: the blocked start times are listed separately with the merged ranges, so the form can say
+    // "von 17:00 bis 19:00 keine Online-Reservierungen". Never bookable, and no reason is shared with guests.
+    const dayBlocked=config.booking.blockedPeriods.some(p=>p.date===date);
+    const blockedSlots=dayBlocked?serviceTimes(date,now,{...config,booking:{...config.booking,blockedPeriods:[]}}).filter(t=>!times.includes(t)):[];
+    return {times,periodBlocked:blockedSlots.length>0,blockedSlots,blockedRanges:blockedSlots.length?mergedRanges(config.booking.blockedPeriods,date):[],blocked:config.restaurant.reservation.blockedDates.includes(date),blockedReason:(config.restaurant.reservation.blockedReasons as Record<string,string>|undefined)?.[date]||'',contact:{phone:config.restaurant.contact.phone,email:config.restaurant.contact.email},maxGuests:onlineMaxGuests(config),horizonDays:config.booking.horizonDays,guestLimit:config.restaurant.reservation.guestSelectLimit,largeGroupNote:{de:groupNoteText(config.restaurant.reservation.largeGroupNote.de,onlineMaxGuests(config),displayPhone(config.restaurant.contact.phone)),en:groupNoteText(config.restaurant.reservation.largeGroupNote.en,onlineMaxGuests(config),displayPhone(config.restaurant.contact.phone))}};}
     const interval = slot(date,time,new Date(),config);
     const rows = await env.DB.prepare(`SELECT DISTINCT table_id FROM reservations WHERE status IN ('pending','confirmed','arrived','seated') AND ((starts_at IS NOT NULL AND starts_at < ? AND ends_at > ?) OR (starts_at IS NULL AND julianday(date || ' ' || time) < julianday(? || ' ' || ?) + ? / 1440.0 AND julianday(? || ' ' || ?) < julianday(date || ' ' || time) + duration_minutes / 1440.0))`).bind(interval.endsAt,interval.startsAt,date,time,(interval.endsAt-interval.startsAt)/60,date,time).all<{table_id:string}>();
     const busy = new Set(rows.results.map(r=>r.table_id));

@@ -19,7 +19,12 @@ function displayDate(value: string, locale: Locale) {
   return new Intl.DateTimeFormat(locale === "de" ? "de-DE" : "en-US", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Europe/Berlin" }).format(new Date(`${value}T12:00:00`));
 }
 
-type Result = { ok?: boolean; error?: string; tables?: { id: string }[]; times?:string[]; maxGuests?:number; horizonDays?:number; guestLimit?:number; largeGroupNote?:{de:string;en:string}; reservation?: { id: string }; cancellationToken?: string; blocked?: boolean; blockedReason?: string; contact?: { phone?: string; email?: string } };
+type Range = { start: string; end: string };
+// Quiet fetch of a day's times (no loading state); used to keep the list current.
+async function fetchSlots(date: string, guests: number): Promise<Result | null> {
+  try { const response = await fetch(`/api/reservations?date=${date}&guests=${guests}`); return response.ok ? await response.json() as Result : null; } catch { return null; }
+}
+type Result = { ok?: boolean; error?: string; tables?: { id: string }[]; times?:string[]; maxGuests?:number; horizonDays?:number; guestLimit?:number; largeGroupNote?:{de:string;en:string}; reservation?: { id: string }; cancellationToken?: string; blocked?: boolean; blockedReason?: string; code?: string; blockedSlots?: string[]; blockedRanges?: Range[]; contact?: { phone?: string; email?: string } };
 const emptyDetails = { name: "", phone: "", email: "", occasion: "", occasionOther: "", dietary: "", notes: "" };
 
 // children: the server-rendered info block (address, hours, how to book). Shown below the form, hidden after sending.
@@ -35,7 +40,7 @@ export function ReservationExperience({locale,children,limits}:{locale:Locale;ch
   const [time, setTime] = useState("");
   const [guests, setGuests] = useState(2);
   const [nextFreeDate,setNextFreeDate]=useState("");
-  const [times,setTimes]=useState<string[]>([]),[maxGuests,setMaxGuests]=useState(limits.maxGuests),[guestLimit,setGuestLimit]=useState(limits.guestLimit),[groupNote,setGroupNote]=useState<{de:string;en:string}>(limits.groupNote),[horizonDays,setHorizonDays]=useState(limits.horizonDays),[slotsLoading,setSlotsLoading]=useState(true),[blockedInfo,setBlockedInfo]=useState<{reason:string;phone:string;email:string}|null>(null);
+  const [times,setTimes]=useState<string[]>([]),[maxGuests,setMaxGuests]=useState(limits.maxGuests),[guestLimit,setGuestLimit]=useState(limits.guestLimit),[groupNote,setGroupNote]=useState<{de:string;en:string}>(limits.groupNote),[horizonDays,setHorizonDays]=useState(limits.horizonDays),[slotsLoading,setSlotsLoading]=useState(true),[blockedInfo,setBlockedInfo]=useState<{reason:string;phone:string;email:string}|null>(null),[blockedSlots,setBlockedSlots]=useState<string[]>([]),[blockedRanges,setBlockedRanges]=useState<Range[]>([]);
   const [details, setDetails] = useState(emptyDetails);
   const [trap, setTrap] = useState(""); // honeypot: hidden from people, bots fill it
   const [saving, setSaving] = useState(false);
@@ -44,13 +49,29 @@ export function ReservationExperience({locale,children,limits}:{locale:Locale;ch
   const [manageUrl, setManageUrl] = useState("");
   const [copied, setCopied] = useState(false);
   const attempts = useRef(new Map<string, string>());
-  const selectedTime = times.includes(time) ? time : times[0] || "";
+  const selectedTime = times.includes(time) || blockedSlots.includes(time) ? time : times[0] || "";
+  // Temporarily blocked times stay in the list, marked; choosing one explains the closed range and the next free time.
+  const slotOptions = [...times, ...blockedSlots].sort();
+  const blockedRange = blockedSlots.includes(selectedTime) ? blockedRanges.find(r => r.start <= selectedTime && selectedTime < r.end) || null : null;
+  const nextAfterBlock = blockedRange ? times.find(t => t >= blockedRange.end) || "" : "";
   // The home page booking teaser links here with ?date=YYYY-MM-DD&guests=N.
   useEffect(()=>{const params=new URLSearchParams(window.location.search),wantedDate=params.get("date")||"",wantedTime=params.get("time")||"",wantedGuests=Number(params.get("guests"));if(/^\d{4}-\d{2}-\d{2}$/.test(wantedDate)&&wantedDate>=today)setDate(wantedDate);if(/^([01]\d|2[0-3]):[0-5]\d$/.test(wantedTime))setTime(wantedTime);if(Number.isInteger(wantedGuests)&&wantedGuests>=1&&wantedGuests<=8)setGuests(wantedGuests)},[today]);
 
-  useEffect(()=>{let active=true;setSlotsLoading(true);setError("");fetch(`/api/reservations?date=${date}&guests=${guests}`).then(async response=>{const result=await response.json() as Result;if(!response.ok)throw new Error(result.error);if(active){setTimes(result.times||[]);setBlockedInfo(result.blocked?{reason:result.blockedReason||"",phone:result.contact?.phone||"",email:result.contact?.email||""}:null);if(!(result.times||[]).length){void findNextFreeDate(date,guests).then(next=>{if(active)setNextFreeDate(next)})}else setNextFreeDate("");setMaxGuests(result.maxGuests||4);if(result.guestLimit)setGuestLimit(result.guestLimit);if(result.largeGroupNote)setGroupNote(result.largeGroupNote);setHorizonDays(result.horizonDays||180);setTime(current=>(result.times||[]).includes(current)?current:result.times?.[0]||"")}}).catch(cause=>{if(active)setError(cause instanceof Error?cause.message:"Termine konnten nicht geladen werden.")}).finally(()=>{if(active)setSlotsLoading(false)});return()=>{active=false}},[date,guests]);
+  useEffect(()=>{let active=true;setSlotsLoading(true);setError("");fetch(`/api/reservations?date=${date}&guests=${guests}`).then(async response=>{const result=await response.json() as Result;if(!response.ok)throw new Error(result.error);if(active){setTimes(result.times||[]);setBlockedInfo(result.blocked?{reason:result.blockedReason||"",phone:result.contact?.phone||"",email:result.contact?.email||""}:null);if(!(result.times||[]).length){void findNextFreeDate(date,guests).then(next=>{if(active)setNextFreeDate(next)})}else setNextFreeDate("");setMaxGuests(result.maxGuests||4);if(result.guestLimit)setGuestLimit(result.guestLimit);if(result.largeGroupNote)setGroupNote(result.largeGroupNote);setHorizonDays(result.horizonDays||180);setBlockedSlots(result.blockedSlots||[]);setBlockedRanges(result.blockedRanges||[]);setTime(current=>(result.times||[]).includes(current)||(result.blockedSlots||[]).includes(current)?current:result.times?.[0]||"")}}).catch(cause=>{if(active)setError(cause instanceof Error?cause.message:"Termine konnten nicht geladen werden.")}).finally(()=>{if(active)setSlotsLoading(false)});return()=>{active=false}},[date,guests]);
 
   // Looks ahead up to two weeks for the first day that still has free times.
+  // Keeps the time list current while the guest is choosing (e.g. staff just blocked 17:00–19:00):
+  // quietly every 60 s and when the tab is shown again. Only bookable times are ever listed.
+  useEffect(()=>{
+    if(step!==1)return;
+    let active=true;
+    const refresh=()=>{void fetchSlots(date,guests).then(result=>{if(active&&result?.times){setTimes(result.times);setBlockedSlots(result.blockedSlots||[]);setBlockedRanges(result.blockedRanges||[])}})};
+    const timer=window.setInterval(refresh,60000);
+    const onVisible=()=>{if(document.visibilityState==="visible")refresh()};
+    document.addEventListener("visibilitychange",onVisible);
+    return()=>{active=false;window.clearInterval(timer);document.removeEventListener("visibilitychange",onVisible)};
+  },[date,guests,step]);
+
   async function findNextFreeDate(from: string, partySize: number) {
     for (let offset = 1; offset <= 14; offset++) {
       const candidate = addDays(from, offset);
@@ -62,12 +83,23 @@ export function ReservationExperience({locale,children,limits}:{locale:Locale;ch
     return "";
   }
 
+  // The server refused a time that staff blocked a moment ago: back to step 1 with fresh times. The chosen time stays
+  // selected, so the blocked-range message explains it; the guest picks a new time themselves (never a silent switch).
+  async function handleBlockedPeriod(result: Result) {
+    if (result.code !== "BLOCKED_PERIOD") return false;
+    const fresh = await fetchSlots(date, guests);
+    if (fresh?.times) { setTimes(fresh.times); setBlockedSlots(fresh.blockedSlots || []); setBlockedRanges(fresh.blockedRanges || []); }
+    setTime(selectedTime);
+    setStep(1);
+    return true;
+  }
+
   async function findTables() {
     setSaving(true); setError("");
     try {
       const response = await fetch(`/api/reservations?date=${date}&time=${selectedTime}&guests=${guests}`);
       const result = await response.json() as Result;
-      if (!response.ok) throw new Error(result.error);
+      if (!response.ok) { if (await handleBlockedPeriod(result)) return; throw new Error(result.error); }
       const choices = result.tables || [];
       setTime(selectedTime);
       if (!choices.length) throw new Error(L("Zu diesem Termin ist leider kein Tisch frei. Bitte wählen Sie eine andere Uhrzeit.","No table is available at this time. Please choose another time."));
@@ -87,6 +119,7 @@ export function ReservationExperience({locale,children,limits}:{locale:Locale;ch
     try {
       const response = await fetch("/api/reservations", { method: "POST", headers: { "content-type": "application/json", "Idempotency-Key": key }, body: payload });
       const result = await response.json() as Result;
+      if (!response.ok && await handleBlockedPeriod(result)) return;
       if (!response.ok || !result.reservation || !result.cancellationToken) throw new Error(result.error || L("Die Reservierung konnte nicht gespeichert werden.","The reservation could not be saved."));
       const url = `${window.location.origin}/reservierungen/${result.reservation.id}/stornieren?token=${encodeURIComponent(result.cancellationToken)}${locale==="en"?"&lang=en":""}`;
       setId(result.reservation.id); setManageUrl(url); setStep(3);
@@ -122,7 +155,8 @@ export function ReservationExperience({locale,children,limits}:{locale:Locale;ch
           <h2 className="font-display text-4xl">{L("Wann kommen Sie?","When are you coming?")}</h2>
           <div className="mt-8 grid gap-5 sm:grid-cols-2">
             <label className="grid gap-2 text-base font-medium"><span className="flex items-center gap-2"><CalendarDays size={18} /> {L("Datum","Date")}</span><input value={date} min={firstDay} max={addDays(today, horizonDays)} onChange={event => { setDate(event.target.value); setTime(""); setError(""); }} type="date" className="min-h-14 rounded-xl border border-[#10261e]/15 bg-white px-4 text-base" /></label>
-            <label className="grid gap-2 text-base font-medium"><span className="flex items-center gap-2"><Clock3 size={18} /> {L("Uhrzeit","Time")}</span><select value={selectedTime} onChange={event => setTime(event.target.value)} className="min-h-14 rounded-xl border border-[#10261e]/15 bg-white px-4 text-base">{!times.length && <option value="">{slotsLoading ? L("Termine werden geladen…","Loading times…") : blockedInfo ? L("Keine Online-Reservierung","No online booking") : L("Keine Termine verfügbar","No times available")}</option>}{times.map(value => <option key={value} value={value}>{value}{locale==="de"?" Uhr":""}</option>)}</select></label>
+            <label className="grid min-w-0 gap-2 text-base font-medium"><span className="flex items-center gap-2"><Clock3 size={18} /> {L("Uhrzeit","Time")}</span><select value={selectedTime} onChange={event => setTime(event.target.value)} className="min-h-14 w-full min-w-0 truncate rounded-xl border border-[#10261e]/15 bg-white px-4 text-base">{!slotOptions.length && <option value="">{slotsLoading ? L("Termine werden geladen…","Loading times…") : blockedInfo ? L("Keine Online-Reservierung","No online booking") : L("Keine Termine verfügbar","No times available")}</option>}{slotOptions.map(value => <option key={value} value={value}>{value}{locale==="de"?" Uhr":""}{blockedSlots.includes(value) ? L(" – keine Online-Reservierung"," – no online booking") : ""}</option>)}</select></label>
+            {blockedRange && <p role="alert" className="rounded-xl border border-[#a52520]/30 bg-[#a52520]/5 p-4 text-base leading-7 text-[#7d1b17] sm:col-span-2">{L(`Von ${blockedRange.start} bis ${blockedRange.end} Uhr nehmen wir keine Online-Reservierungen an. `,`From ${blockedRange.start} to ${blockedRange.end} we are not taking online reservations. `)}{nextAfterBlock ? <button type="button" onClick={() => setTime(nextAfterBlock)} className="font-semibold underline">{L(`Bitte wählen Sie eine Uhrzeit ab ${nextAfterBlock} Uhr.`,`Please choose a time from ${nextAfterBlock}.`)}</button> : L("Bitte wählen Sie eine andere Uhrzeit oder einen anderen Tag.","Please choose another time or day.")}</p>}
             {!times.length && !slotsLoading && blockedInfo && <p role="status" className="rounded-xl bg-[#f4f0e8] p-4 text-sm leading-6 sm:col-span-2">{blockedInfo.reason || L("An diesem Tag sind Online-Reservierungen nicht möglich.","Online bookings are not possible on this day.")} {L("Bitte rufen Sie uns an","Please call us")}{blockedInfo.phone && <> <a className="underline" href={`tel:${blockedInfo.phone}`}>{blockedInfo.phone}</a></>} {L("oder schreiben Sie an","or email")}{blockedInfo.email && <> <a className="underline" href={`mailto:${blockedInfo.email}`}>{blockedInfo.email}</a></>}.</p>}
             <p className="rounded-xl bg-[#f4f0e8] p-4 text-sm leading-6 sm:col-span-2">{locale==="en"?groupNote.en:groupNote.de}</p>
             <label className="grid gap-2 text-base font-medium sm:col-span-2"><span className="flex items-center gap-2"><Users size={18} /> {L("Gäste","Guests")}</span><select value={guests} onChange={event => { setGuests(Number(event.target.value)); setError(""); }} className="min-h-14 rounded-xl border border-[#10261e]/15 bg-white px-4 text-base">{Array.from({ length: guestLimit }, (_, index) => index + 1).map(value => <option key={value} value={value}>{value} {value === 1 ? L("Person","person") : L("Personen","people")}</option>)}</select></label>
@@ -130,7 +164,7 @@ export function ReservationExperience({locale,children,limits}:{locale:Locale;ch
           {guests > maxGuests && <p role="status" className="mt-5 rounded-xl bg-[#fff0d6] p-4 text-base">{L(`Online sind aktuell bis zu ${maxGuests} Personen möglich. Größere Gruppen stimmen Sie bitte direkt mit dem Restaurant ab.`,`Online booking currently supports up to ${maxGuests} guests. Please contact the restaurant directly for larger groups.`)}</p>}
           {error && <p role="alert" className="mt-5 rounded-xl bg-red-50 p-4 text-base text-red-700">{error}</p>}
           {!slotsLoading && !error && !times.length && <div role="status" className="mt-5 rounded-2xl border border-[#c68a3b]/40 bg-[#fff3df] p-5 text-base"><p className="font-semibold">{L("Für diesen Tag sind leider keine Plätze verfügbar.","Sorry, there are no tables available on this day.")}</p>{nextFreeDate && <button type="button" onClick={() => { setDate(nextFreeDate); setTime(""); setError(""); }} className="mt-4 min-h-12 rounded-full bg-[#10261e] px-5 text-sm font-semibold text-white">{L("Nächsten freien Tag ansehen: ","See the next free day: ")}{displayDate(nextFreeDate, locale)}</button>}<p className="mt-4 text-sm text-[#10261e]/65">{L("Oder schreiben Sie uns an","Or write to us at")} <a href="mailto:info@bailamos-waldcafe.de" className="underline">info@bailamos-waldcafe.de</a>.</p></div>}
-          <button disabled={saving || slotsLoading || !selectedTime || guests > maxGuests} onClick={findTables} className="mt-7 flex min-h-14 w-full items-center justify-between rounded-full bg-[#a52520] px-6 font-semibold text-white transition hover:bg-[#bf3029] disabled:cursor-not-allowed disabled:opacity-45">{saving ? L("Verfügbarkeit wird geprüft…","Checking availability…") : L("Weiter","Continue")}<ArrowRight size={19} /></button>
+          <button disabled={saving || slotsLoading || !selectedTime || !!blockedRange || guests > maxGuests} onClick={findTables} className="mt-7 flex min-h-14 w-full items-center justify-between rounded-full bg-[#a52520] px-6 font-semibold text-white transition hover:bg-[#bf3029] disabled:cursor-not-allowed disabled:opacity-45">{saving ? L("Verfügbarkeit wird geprüft…","Checking availability…") : L("Weiter","Continue")}<ArrowRight size={19} /></button>
           <p className="mt-4 text-center text-sm text-[#10261e]/55">{L("Unverbindliche Anfrage · Bestätigung folgt durch das Restaurant","Reservation request · The restaurant will confirm it")}</p>
         </div>
       </section>}
