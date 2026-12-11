@@ -1,6 +1,8 @@
 // Booking rules ("Tische & Einstellungen" → Buchungsregeln): text placeholders, checks,
 // blocked days with reasons, and the live summary. No React here, so it can be tested on its own.
 
+import { FIRST_ONLINE_BOOKING_MINUTE } from "./online-booking-start.ts";
+
 export const MAX_PLACEHOLDER = "{max}";
 
 // "{max}" in the large-group note becomes the largest group guests can book online.
@@ -70,14 +72,15 @@ function addDaysIso(date: string, days: number) {
 }
 
 // Start times guests would see on a day: from opening, every interval, as long as the table time still fits before closing.
-export function exampleSlots(hours: string, intervalMinutes: number, durationMinutes: number, limit = 3) {
+export function exampleSlots(hours: string, intervalMinutes: number, durationMinutes: number, limit = 3, firstOnlineMinute = 0) {
   const match = /^(\d{2}):(\d{2})-(\d{2}):(\d{2})$/.exec(hours);
   if (!match || intervalMinutes <= 0) return [];
   const open = Number(match[1]) * 60 + Number(match[2]);
   let close = Number(match[3]) * 60 + Number(match[4]);
   if (close <= open) close += 1440;
+  const first = open < firstOnlineMinute && firstOnlineMinute < close ? firstOnlineMinute : open;
   const slots: string[] = [];
-  for (let start = open; start + durationMinutes <= close && slots.length < limit + 1; start += intervalMinutes) {
+  for (let start = first; start + durationMinutes <= close && slots.length < limit + 1; start += intervalMinutes) {
     const minutes = start % 1440;
     slots.push(`${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`);
   }
@@ -106,7 +109,7 @@ export function bookingSummary({ openingHours, rules, horizonDays, blockedDates,
   for (let offset = 0; offset < 7; offset++) {
     const date = addDaysIso(today, offset);
     const day = weekdays[new Date(`${date}T12:00:00Z`).getUTCDay()];
-    const found = exampleSlots(openingHours[day] ?? "closed", rules.intervalMinutes, rules.durationMinutes);
+    const found = exampleSlots(openingHours[day] ?? "closed", rules.intervalMinutes, rules.durationMinutes, 3, FIRST_ONLINE_BOOKING_MINUTE);
     if (found.length) { slots = found; dayLabel = offset === 0 ? "" : ` (${weekdayNames[day]})`; break; }
   }
   const online = Math.min(rules.maximumGuests, rules.guestSelectLimit);
