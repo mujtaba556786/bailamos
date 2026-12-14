@@ -16,3 +16,18 @@ export function campaignRedirect(pathname: string, search: string): string | nul
   const query = search.startsWith('?') ? search.slice(1) : search;
   return query ? `${target}?${query}` : target;
 }
+
+// Old or guessed addresses that should always land on the real page (permanent, for Google and bookmarks).
+// German guests and the old Jimdo site use "/speisekarte"; the menu lives at /menu.
+const ALIAS_PATHS: Record<string, string> = {
+  '/speisekarte': '/menu',
+  '/en/speisekarte': '/en/menu',
+};
+
+export function aliasRedirect(pathname: string, search: string): string | null {
+  const path = (pathname.replace(/\/+$/, '') || '/').toLowerCase();
+  const target = ALIAS_PATHS[path];
+  if (!target) return null;
+  const query = search.startsWith('?') ? search.slice(1) : search;
+  return query ? `${target}?${query}` : target;
+}

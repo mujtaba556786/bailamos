@@ -4,9 +4,10 @@ import { useState } from "react";
 
 // Website sign-up for events and offers. The confirmation email is sent only when the
 // guest asks for it here, and the subscription counts only after they confirm.
-export function NewsletterSignup({ lang = "de" }: { lang?: "de" | "en" }) {
+// defaultEmail: pre-filled after a booking, so the guest does not type it again (they still tick and confirm).
+export function NewsletterSignup({ lang = "de", defaultEmail = "" }: { lang?: "de" | "en"; defaultEmail?: string }) {
   const L = (de: string, en: string) => (lang === "en" ? en : de);
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(defaultEmail);
   const [website, setWebsite] = useState(""); // honeypot, hidden from people
   const [consent, setConsent] = useState(false);
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");

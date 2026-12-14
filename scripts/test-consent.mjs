@@ -10,7 +10,7 @@ import {
 } from "../lib/consent.ts";
 import { trackReservationSuccess, flushPendingConversions, successfulReservationId, cleanGuests, reservationEvent, TRACKED_STORAGE_KEY } from "../lib/conversion-tracking.ts";
 import { captureAttribution, decorateInternalLink, resetAttributionMemory, clickIdsFrom, currentClickIds, urlWithClickIds, currentAttribution, ATTRIBUTION_KEY } from "../lib/attribution-store.ts";
-import { campaignRedirect } from "../lib/campaign-redirects.ts";
+import { aliasRedirect, campaignRedirect } from "../lib/campaign-redirects.ts";
 
 const NOW = Date.parse("2026-12-01T10:00:00Z");
 const ID = "R-1b4e28ba-2fa1-41d2-883f-0016d3cca427";
@@ -213,6 +213,11 @@ test("gclid: on accepting marketing it is put back into the address bar if this 
 
 test("Christmas ad path redirects to the reservation form and keeps gclid/utm", () => {
   assert.equal(campaignRedirect("/reservieren/weihnachten", ""), "/reservieren");
+  assert.equal(aliasRedirect("/speisekarte", ""), "/menu");
+  assert.equal(aliasRedirect("/Speisekarte/", "?utm_source=google"), "/menu?utm_source=google");
+  assert.equal(aliasRedirect("/en/speisekarte", ""), "/en/menu");
+  assert.equal(aliasRedirect("/speisekarte-buch", ""), null, "the menu book page is a real page and stays");
+  assert.equal(aliasRedirect("/menu", ""), null);
   assert.equal(campaignRedirect("/reservieren/weihnachten/", `?gclid=${GCLID}&utm_campaign=xmas`), `/reservieren?gclid=${GCLID}&utm_campaign=xmas`);
   assert.equal(campaignRedirect("/Reservieren/Weihnachten", "utm_source=google"), "/reservieren?utm_source=google");
   assert.equal(campaignRedirect("/en/reservieren/weihnachten", ""), "/en/reservieren");

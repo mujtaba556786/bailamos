@@ -6,6 +6,9 @@ import { cleanToken } from './attribution.ts';
 const REAL = "('confirmed','arrived','seated','completed')";
 const LOST = "('cancelled','declined','no_show')";
 const MAX_DAYS = 366;
+// Business Profile bookings saved before 15 Dec 2026 were stored as google_ads (utm_source=google). Reported as
+// google_business here, with the same rule as lib/attribution.ts isGoogleBusinessLink.
+const SOURCE = "CASE WHEN source = 'google_ads' AND (utm_campaign = 'gbp' OR utm_medium IN ('organic','gbp','local')) THEN 'google_business' ELSE COALESCE(source, 'unknown') END";
 
 export type SourceRow = { source: string; reservations: number; guests: number; confirmed: number; confirmedGuests: number; pending: number; cancelled: number };
 export type SourceReport = { from: string; to: string; campaign: string | null; rows: SourceRow[]; totals: Omit<SourceRow, 'source'>; campaigns: { campaign: string; reservations: number }[] };
@@ -41,13 +44,13 @@ export async function sourceReport(db: D1Database, query: { from: string; to: st
   const start = berlinMidnightUtc(query.from), end = berlinMidnightUtc(nextDay(query.to));
   const filter = query.campaign ? ' AND utm_campaign = ?' : '';
   const binds = query.campaign ? [start, end, query.campaign] : [start, end];
-  const result = await db.prepare(`SELECT COALESCE(source, 'unknown') AS source, COUNT(*) AS reservations, COALESCE(SUM(guest_count), 0) AS guests,
+  const result = await db.prepare(`SELECT ${SOURCE} AS source, COUNT(*) AS reservations, COALESCE(SUM(guest_count), 0) AS guests,
       SUM(CASE WHEN status IN ${REAL} THEN 1 ELSE 0 END) AS confirmed,
       SUM(CASE WHEN status IN ${REAL} THEN guest_count ELSE 0 END) AS confirmedGuests,
       SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END) AS pending,
       SUM(CASE WHEN status IN ${LOST} THEN 1 ELSE 0 END) AS cancelled
     FROM reservations WHERE created_at >= ? AND created_at < ?${filter}
-    GROUP BY COALESCE(source, 'unknown') ORDER BY reservations DESC, source`).bind(...binds).all<SourceRow>();
+    GROUP BY 1 ORDER BY reservations DESC, source`).bind(...binds).all<SourceRow>();
   const campaigns = await db.prepare(`SELECT utm_campaign AS campaign, COUNT(*) AS reservations FROM reservations
     WHERE utm_campaign IS NOT NULL GROUP BY utm_campaign ORDER BY reservations DESC LIMIT 50`).all<{ campaign: string; reservations: number }>();
   const rows = result.results.map(row => ({ source: row.source, reservations: Number(row.reservations), guests: Number(row.guests), confirmed: Number(row.confirmed), confirmedGuests: Number(row.confirmedGuests), pending: Number(row.pending), cancelled: Number(row.cancelled) }));

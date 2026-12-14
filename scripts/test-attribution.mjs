@@ -32,6 +32,19 @@ test("the two ad URLs are recognised exactly", () => {
   assert.equal(deriveAttribution(FB.replace("/?", "/reservieren?")).source, "facebook");
 });
 
+test("the Google Business Profile link is the free profile, not Google Ads", () => {
+  const GBP = "https://bailamos-waldcafe.de/?utm_source=google&utm_medium=organic&utm_campaign=gbp";
+  assert.deepEqual(deriveAttribution(GBP), { source: "google_business", campaign: "gbp", medium: "organic" });
+  assert.equal(deriveAttribution("/?utm_source=google&utm_campaign=gbp").source, "google_business");
+  assert.equal(deriveAttribution("/?utm_source=google&utm_medium=local").source, "google_business");
+  // An ad click id always wins, even with a profile-like tag.
+  assert.equal(deriveAttribution("/?utm_source=google&utm_medium=organic&gclid=Cj0K").source, "google_ads");
+  assert.equal(deriveAttribution("/?utm_source=google&utm_medium=cpc").source, "google_ads");
+  assert.equal(deriveAttribution("/?utm_source=google").source, "google_ads");
+  assert.equal(validSource("google_business"), "google_business");
+  assert.deepEqual(parseAttribution({ source: "google_business", campaign: "gbp", medium: "organic" }), { source: "google_business", campaign: "gbp", medium: "organic" });
+});
+
 test("click ids, referrers and other sources", () => {
   const cases = [
     ["/?fbclid=IwAR123", "", "facebook"],
@@ -204,6 +217,8 @@ test("end to end: booking via each ad URL, then the admin card shows exactly tho
   const direct = await (await post(body({ attribution: deriveAttribution("https://bailamos-waldcafe.de/reservieren"), guestCount: 3 }), "203.0.113.3")).json();
   assert.ok(fb.reservation && ga.reservation && direct.reservation, JSON.stringify([fb, ga, direct]));
   await db.prepare("INSERT INTO reservations (id,short_code,status,date,time,guest_count,duration_minutes,table_id,customer_name,customer_phone,customer_email,cancel_token,updated_by,created_at,updated_at) VALUES ('R-old','BLMS-OLD','completed','2026-11-28','19:00',5,120,'open-old','Alt','','','x','customer','2026-11-28T10:00:00.000Z','2026-11-28T10:00:00.000Z')").run();
+  // A Business Profile booking saved before the fix (stored as google_ads) and one saved after it.
+  await db.prepare("INSERT INTO reservations (id,short_code,status,date,time,guest_count,duration_minutes,table_id,customer_name,customer_phone,customer_email,cancel_token,updated_by,created_at,updated_at,source,utm_campaign,utm_medium) VALUES ('R-gbp-old','BLMS-GB1','confirmed','2026-12-20','19:00',3,120,'open-gb1','A','','','x','customer','2026-12-05T10:00:00.000Z','2026-12-05T10:00:00.000Z','google_ads','gbp','organic'),('R-gbp-new','BLMS-GB2','pending','2026-12-21','18:00',2,120,'open-gb2','B','','','x','customer','2026-12-05T11:00:00.000Z','2026-12-05T11:00:00.000Z','google_business','gbp','organic')").run();
   await db.prepare("UPDATE reservations SET status = 'confirmed' WHERE id = ?").bind(fb.reservation.id).run();
   await db.prepare("UPDATE reservations SET status = 'cancelled' WHERE id = ?").bind(ga.reservation.id).run();
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Berlin" }).format(new Date());
@@ -216,11 +231,12 @@ test("end to end: booking via each ad URL, then the admin card shows exactly tho
   assert.deepEqual(bySource.google_ads, { source: "google_ads", reservations: 1, guests: 2, confirmed: 0, confirmedGuests: 0, pending: 0, cancelled: 1 });
   assert.deepEqual(bySource.direct, { source: "direct", reservations: 1, guests: 3, confirmed: 0, confirmedGuests: 0, pending: 1, cancelled: 0 });
   assert.deepEqual(bySource.unknown, { source: "unknown", reservations: 1, guests: 5, confirmed: 1, confirmedGuests: 5, pending: 0, cancelled: 0 }, "older bookings show as unknown");
-  assert.deepEqual(report.totals, { reservations: 4, guests: 14, confirmed: 2, confirmedGuests: 9, pending: 1, cancelled: 1 });
+  assert.deepEqual(bySource.google_business, { source: "google_business", reservations: 2, guests: 5, confirmed: 1, confirmedGuests: 3, pending: 1, cancelled: 0 }, "old and new profile bookings count as Business Profile, not ads");
+  assert.deepEqual(report.totals, { reservations: 6, guests: 19, confirmed: 3, confirmedGuests: 12, pending: 2, cancelled: 1 });
   // Cross-check against the raw table: the card shows exactly what is stored.
   const raw = await db.prepare("SELECT COUNT(*) AS n, SUM(guest_count) AS g FROM reservations").first();
   assert.deepEqual([report.totals.reservations, report.totals.guests], [raw.n, raw.g]);
-  assert.deepEqual(report.campaigns, [{ campaign: "weihnachten2026", reservations: 2 }]);
+  assert.deepEqual([...report.campaigns].sort((a, b) => a.campaign.localeCompare(b.campaign)), [{ campaign: "gbp", reservations: 2 }, { campaign: "weihnachten2026", reservations: 2 }]);
   const campaign = await (await get(`from=2026-11-01&to=${today}&campaign=weihnachten2026`)).json();
   assert.deepEqual(campaign.rows.map((r) => r.source).sort(), ["facebook", "google_ads"]);
   const empty = await (await get("from=2026-01-01&to=2026-01-31")).json();
