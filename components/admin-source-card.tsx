@@ -8,7 +8,7 @@ type Row = { source: string; reservations: number; guests: number; confirmed: nu
 type Report = { rows: Row[]; totals: Omit<Row, "source">; campaigns: { campaign: string; reservations: number }[] };
 
 const LABELS: Record<string, string> = {
-  facebook: "Facebook", instagram: "Instagram", google_ads: "Google Ads", google_organic: "Google (organisch)",
+  facebook: "Facebook", instagram: "Instagram", google_ads: "Google Ads", google_organic: "Google (organisch)", google_business: "Google-Unternehmensprofil",
   direct: "Direkt", unknown: "Unbekannt (vor Einführung)",
 };
 export function sourceLabel(source: string) { return LABELS[source] || `Verweis: ${source}`; }

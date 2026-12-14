@@ -4,7 +4,14 @@
 // The same rules run in the browser (capture) and on the server (validation before saving).
 
 export const PAID_SOURCES = ['facebook', 'instagram', 'google_ads'] as const;
-export const KNOWN_SOURCES = [...PAID_SOURCES, 'google_organic', 'direct'] as const;
+// google_business = the website link in the Google Business Profile (free, not an ad).
+export const KNOWN_SOURCES = [...PAID_SOURCES, 'google_organic', 'google_business', 'direct'] as const;
+
+// Untagged-for-ads Google links: the Business Profile link is tagged utm_source=google with utm_campaign=gbp
+// or utm_medium=organic. Without an ad click id these are the free profile, not Google Ads.
+export function isGoogleBusinessLink(campaign: string | null, medium: string | null) {
+  return campaign === 'gbp' || medium === 'organic' || medium === 'gbp' || medium === 'local';
+}
 export type Attribution = { source: string; campaign: string | null; medium: string | null };
 
 const OWN_HOSTS = /(^|\.)bailamos-waldcafe\.de$|^localhost$|^127\.0\.0\.1$/;
@@ -47,7 +54,8 @@ export function deriveAttribution(url: string, referrer = ''): Attribution {
   let source: string;
   if (utmSource === 'instagram' || utmSource === 'ig') source = 'instagram';
   else if (utmSource === 'facebook' || utmSource === 'fb' || utmSource === 'meta' || params.has('fbclid')) source = fromHost(/(^|\.)instagram\.com$/) ? 'instagram' : 'facebook';
-  else if (utmSource === 'google' || params.has('gclid') || params.has('gbraid') || params.has('wbraid')) source = 'google_ads';
+  else if (params.has('gclid') || params.has('gbraid') || params.has('wbraid')) source = 'google_ads';
+  else if (utmSource === 'google') source = isGoogleBusinessLink(campaign, medium) ? 'google_business' : 'google_ads';
   else if (utmSource) source = validSource(utmSource) || 'direct';
   else if (!host || OWN_HOSTS.test(host)) source = 'direct';
   else if (fromHost(/(^|\.)google\.[a-z.]{2,6}$/)) source = 'google_organic';

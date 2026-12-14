@@ -3,7 +3,7 @@ import { env } from 'cloudflare:workers';
 import { getMarketingContent } from './lib/marketing-content.ts';
 import { openingActive } from './lib/opening.ts';
 import { resizeImage } from './lib/image-resize.ts';
-import { campaignRedirect } from './lib/campaign-redirects.ts';
+import { aliasRedirect, campaignRedirect } from './lib/campaign-redirects.ts';
 
 const securityHeaders={
   'X-Content-Type-Options':'nosniff',
@@ -60,6 +60,8 @@ async function routeRequest(request:NextRequest){
   // Ad landing paths (e.g. /reservieren/weihnachten from the Christmas ad) → the reservation form, query kept.
   const campaign=campaignRedirect(request.nextUrl.pathname,request.nextUrl.search);
   if(campaign){const response=NextResponse.redirect(new URL(campaign,request.url),302);response.headers.set('Cache-Control','no-store');return response;}
+  const alias=aliasRedirect(request.nextUrl.pathname,request.nextUrl.search);
+  if(alias)return NextResponse.redirect(new URL(alias,request.url),301);
   // Keep administration, original assets and existing cancellation links accessible.
   if(path==='/admin'||path.startsWith('/admin/')||path.startsWith('/api/')||path.startsWith('/_')||/\.[a-z0-9]+$/i.test(path)||/^\/(en\/)?reservierungen\/[^/]+\/stornieren$/.test(path))return passThrough(request);
   const {content}=await getMarketingContent(env.DB);
