@@ -102,3 +102,11 @@ export function dietaryLabel(value: string | null | undefined) {
   const clean = (value || "").trim();
   return DIETARY[clean] || clean;
 }
+
+const ON_THE_DAY = ["arrived", "seated", "no_show"];
+// "Angekommen", "Platziert" and "Nicht erschienen" only make sense from the day of the booking. Before that day
+// they are hidden: "Angekommen" appears where "Bestätigen" was, so a double click used to hit it by mistake.
+// The page also moves "Storniert" to the right then, so the second click lands on nothing.
+export function availableSteps<T extends string>(steps: T[], date: string, today: string): T[] {
+  return date > today ? steps.filter((step) => !ON_THE_DAY.includes(step)) : steps;
+}
