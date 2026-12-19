@@ -239,3 +239,30 @@ test("the request, confirmation and owner mails are built and sent; a failing ma
   globalThis.__mailFail = true;
   assert.equal(await sendReservationMail({}, "confirmed", guest), false);
 });
+
+test("'Zurück auf Bestätigt' undoes 'Angekommen' without a second confirmation mail", async () => {
+  const db = await freshDb(), { reservation } = await book(db);
+  await patch(reservation.id, "confirmed", 0);
+  await patch(reservation.id, "arrived", 1);
+  assert.equal(globalThis.__mails.length, 1);
+  const response = await patch(reservation.id, "confirmed", 2);
+  assert.equal(response.status, 200);
+  assert.equal(globalThis.__mails.length, 1, "only the first confirmation was mailed");
+  const detail = await events(reservation.id);
+  assert.deepEqual([detail.reservation.status, detail.reservation.version], ["confirmed", 3]);
+  assert.deepEqual([detail.events[0].previous_status, detail.events[0].status, detail.events[0].actor], ["arrived", "confirmed", "owner"]);
+  assert.equal((await patch(reservation.id, "arrived", 3)).status, 200, "the guest can be marked as arrived again");
+});
+
+test("only 'Angekommen' can go back to 'Bestätigt', and only with a login", async () => {
+  const db = await freshDb();
+  for (const path of [["cancelled"], ["declined"], ["confirmed", "no_show"], ["confirmed", "arrived", "seated"], ["confirmed", "arrived", "seated", "completed"]]) {
+    const { reservation } = await book(db);
+    for (const [version, status] of path.entries()) assert.equal((await patch(reservation.id, status, version, { notifyGuest: false })).status, 200);
+    assert.equal((await (await patch(reservation.id, "confirmed", path.length)).json()).code, "INVALID_TRANSITION", path.at(-1));
+  }
+  const { reservation } = await book(db);
+  await patch(reservation.id, "confirmed", 0); await patch(reservation.id, "arrived", 1);
+  assert.equal((await PATCH(admin("PATCH", "/api/admin/reservations", { id: reservation.id, status: "confirmed", version: 2 }, "wrong"))).status, 401);
+  assert.equal((await events(reservation.id)).reservation.status, "arrived");
+});

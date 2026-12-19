@@ -97,7 +97,8 @@ export async function createBooking(db: D1Database, body: unknown, key: string, 
   if (b.tableId === 'restaurant-choice') return bookWithoutTable();
   throw new BookingError(409,'NO_AVAILABILITY','Für diese Auswahl ist kein Tisch mehr frei. Bitte wählen Sie einen anderen Termin oder Tisch.');
 }
-export const transitions: Record<string,string[]> = {pending:['confirmed','declined','cancelled'],confirmed:['arrived','cancelled','no_show'],arrived:['seated','cancelled','no_show'],seated:['completed'],declined:[],cancelled:[],completed:[],no_show:[]};
+// arrived → confirmed undoes a click on "Angekommen" by mistake.
+export const transitions: Record<string,string[]> = {pending:['confirmed','declined','cancelled'],confirmed:['arrived','cancelled','no_show'],arrived:['seated','cancelled','no_show','confirmed'],seated:['completed'],declined:[],cancelled:[],completed:[],no_show:[]};
 export async function changeStatus(db: D1Database,id: string,status: string,version: number,actor: string,reason = '') {
   const row = await db.prepare('SELECT status,version FROM reservations WHERE id = ?').bind(id).first<Row>();
   if (!row) throw new BookingError(404,'NOT_FOUND','Reservierung nicht gefunden.');
@@ -114,7 +115,7 @@ export async function changeStatus(db: D1Database,id: string,status: string,vers
   if (!result.meta.changes) throw new BookingError(409,'STALE_VERSION','Die Reservierung wurde inzwischen geändert. Bitte aktualisieren.');
   await db.prepare(`INSERT INTO reservation_events (id,reservation_id,previous_status,status,actor,reason,version,created_at) VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING`).bind(`${id}:${version+1}`,id,String(row.status),status,actor,reason,version+1,new Date().toISOString()).run();
   // changed is true only for the one request that really switched the status; mails are sent only then.
-  return {ok:true,status,version:version+1,changed:true};
+  return {ok:true,status,version:version+1,changed:true,previous:String(row.status)};
 }
 // Checks the personal link (id + token). New tokens are stored only as a SHA-256 hash.
 // Reservations imported from the old system may still hold the plain token: those links keep working only for

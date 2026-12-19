@@ -72,7 +72,8 @@ export async function PATCH(request: Request) {
     const result = await changeStatus(db,b.id,b.status,b.version,'owner',reason);
     // Only the request that really switched the status sends a mail, so two quick clicks never send twice.
     const kind = mailKinds[b.status];
-    const wantsMail = b.status === 'confirmed' || b.notifyGuest !== false;
+    // Undoing "Angekommen" is an internal correction: the guest already has the confirmation.
+    const wantsMail = b.status === 'confirmed' ? result.previous === 'pending' : b.notifyGuest !== false;
     if (result.changed && kind && wantsMail) {
       const details = await mailDetails(db,b.id,reason);
       if (details) await recordMail(db,b.id,b.status,result.version,await sendReservationMailResult(env,kind,details),`${b.id}:mail:${result.version}`);
