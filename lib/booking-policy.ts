@@ -65,7 +65,7 @@ export function validateGuests(value: unknown,config?:OperationsConfig): asserts
   if (value > maxOnline) throw new BookingError(422, "GROUP_REQUEST_REQUIRED", `Online können wir aktuell bis zu ${maxOnline} Personen reservieren. Für größere Gruppen stimmen Sie die Plätze bitte direkt mit dem Restaurant ab.`);
 }
 import { OPENING_DATE } from "./opening-state.ts";
-import { FIRST_ONLINE_BOOKING_MINUTE } from "./online-booking-start.ts";
+import { FIRST_ONLINE_BOOKING_MINUTE, LAST_ONLINE_BOOKING_MINUTE } from "./online-booking-start.ts";
 const FIRST_BOOKABLE_MINUTE_ON_OPENING_DAY = 17 * 60; // TODO: make this an admin setting
 const weekdays = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"] as const;
 export function serviceWindow(date: string,config?:OperationsConfig): [number, number] | null {
@@ -78,6 +78,11 @@ export function serviceWindow(date: string,config?:OperationsConfig): [number, n
   // Only raise the start when the floor falls inside the day's hours (late-opening days keep their own start).
   const first = open < floor && floor < (close <= open ? close + 1440 : close) ? floor : open;
   return [first, close <= open ? close + 1440 : close];
+}
+
+// Latest start: the table time fits before closing, or 21:00 on days open until at least 22:00.
+function lastStart(close: number, duration: number) {
+  return close >= LAST_ONLINE_BOOKING_MINUTE + 60 ? Math.max(close - duration, LAST_ONLINE_BOOKING_MINUTE) : close - duration;
 }
 
 // Find all UTC instants matching the local wall time. Reject DST gaps/folds instead
@@ -107,7 +112,7 @@ export function slot(date: unknown, time: unknown, now = new Date(),config?:Oper
   const window = serviceWindow(date,config);
   if (!window) throw new BookingError(422, "CLOSED", "An diesem Tag haben wir geschlossen. Bitte wählen Sie einen anderen Tag.");
   const start = minuteOfDay(time);
-  if (start < window[0] || start + duration > window[1] || (start - window[0]) % interval !== 0) {
+  if (start < window[0] || start > lastStart(window[1], duration) || (start - window[0]) % interval !== 0) {
     throw new BookingError(422, "OUTSIDE_SERVICE", "Dieser Termin liegt außerhalb unserer reservierbaren Zeiten.");
   }
   const startsAt = wallTimeToEpoch(date, time);
@@ -120,7 +125,7 @@ export function serviceTimes(date: string, now = new Date(),config?:OperationsCo
   const window = serviceWindow(date,config);
   if (!window) return [];
   const result: string[] = [];
-  for (let minute = window[0]; minute + duration <= window[1] && minute < 1440; minute += interval) {
+  for (let minute = window[0]; minute <= lastStart(window[1], duration) && minute < 1440; minute += interval) {
     const time = `${Math.floor(minute / 60).toString().padStart(2, "0")}:${(minute % 60).toString().padStart(2, "0")}`;
     try { slot(date, time, now,config); result.push(time); } catch (error) { if (!(error instanceof BookingError)) throw error; }
   }

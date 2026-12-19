@@ -64,10 +64,26 @@ test("online bookings start at 12:30 although the restaurant opens at 12:00", as
   assert.equal(times[0], "12:30");
   assert.ok(!times.includes("12:00"));
   assert.ok(times.includes("13:00") && times.includes("20:00"));
-  assert.equal(times.at(-1), "20:00"); // last start still fits a 2-hour table before 22:00
+  assert.equal(times.at(-1), "21:00"); // owner rule: guests can book up to 21:00
   // The server refuses 12:00 too, so the API cannot be used to book it directly.
   assert.throws(() => slot("2026-12-12", "12:00", now, defaultOperations), (e) => e instanceof BookingError && e.code === "OUTSIDE_SERVICE");
   assert.equal(slot("2026-12-12", "12:30", now, defaultOperations).time, "12:30");
+});
+
+test("the last online booking is 21:00 when open until 22:00; shorter and longer days keep the table-time rule", async () => {
+  const { serviceTimes, slot } = await import("../lib/booking-policy.ts");
+  const { defaultOperations } = await import("../lib/operations-config.ts");
+  const now = new Date("2026-12-11T06:00:00Z"), DAY = "2026-12-12"; // a Saturday
+  const withHours = (hours) => { const config = structuredClone(defaultOperations); config.restaurant.openingHours.saturday = hours; return config; };
+  const last = (hours) => serviceTimes(DAY, now, withHours(hours)).at(-1);
+  assert.equal(last("12:00-22:00"), "21:00");
+  assert.equal(last("12:00-23:00"), "21:00");
+  assert.equal(last("12:00-00:00"), "22:00");
+  assert.equal(last("12:00-21:00"), "19:00");
+  assert.equal(last("12:00-15:00"), "13:00");
+  const booked = slot(DAY, "21:00", now, withHours("12:00-22:00"));
+  assert.equal(booked.endsAt - booked.startsAt, 120 * 60, "the table time stays 2 hours");
+  for (const time of ["21:30", "22:00"]) assert.throws(() => slot(DAY, time, now, withHours("12:00-22:00")), { code: "OUTSIDE_SERVICE" });
 });
 
 test("days opening at or after 12:30 keep their own first slot", async () => {
