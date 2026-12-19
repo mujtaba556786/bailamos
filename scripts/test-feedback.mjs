@@ -315,6 +315,10 @@ Ihr Bailamos-Team · 03381 2181443 · bailamos-waldcafe.de
 
 Sie erhalten diese E-Mail, weil Sie bei Ihrer Reservierung zugestimmt haben. Abmelden: ${link}`);
   assert.ok(de.html.includes("&lt;b&gt;") && !de.html.includes("<b>") && de.html.includes(REVIEW) && de.html.includes("Antworten Sie einfach"));
+  for (const [mail, label] of [[de, "⭐ Auf Google bewerten"], [en, "⭐ Review us on Google"]]) {
+    assert.ok(mail.html.includes(`href="${REVIEW}"`) && mail.html.includes(`>${label}</a>`), "Google button");
+    assert.ok(!mail.html.replace(/<[^>]*>/g, "").includes("https://"), "no long link to read in the designed email");
+  }
   assert.match(en.subject, /^Thank you/);
   for (const part of ["Hello Ana,", REVIEW, "reply to this email", `Unsubscribe: ${link}`]) assert.ok(en.text.includes(part));
   for (const mail of [de, en]) assert.ok(!/Rabatt|Gutschein|gratis|discount|voucher|free /i.test(mail.text));

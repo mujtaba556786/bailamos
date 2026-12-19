@@ -2,7 +2,7 @@ import { addDays, berlinDate, localParts } from './booking-policy.ts';
 import { mailFailureReason } from './mail-error.ts';
 import type { MailMessage } from './mail.ts';
 import { deliver, type CampaignEnv } from './newsletter-send.ts';
-import { esc, layout } from './reservation-mail.ts';
+import { button, esc, layout } from './reservation-mail.ts';
 import { VISIT_STATUS_SQL, claimReviewRequest, feedbackUnsubscribeUrl, mayHaveBeenSent, releaseReviewRequest } from './review-requests.ts';
 
 // Automatic feedback email: every day at 10:00 (Berlin) to guests who visited yesterday and ticked the checkbox.
@@ -36,23 +36,25 @@ export function feedbackMessage(guest: { email: string; name: string; locale: st
   const copy = en ? {
     subject: 'Thank you for visiting Bailamos! 🌮',
     intro: [`Hello ${name},`, 'thank you for being our guest yesterday! We hope you enjoyed your meal.', 'Your opinion helps us a lot – as a new restaurant – and other guests too:'],
-    google: 'Review us on Google (30 seconds):',
+    google: 'Review us on Google (30 seconds):', googleButton: '⭐ Review us on Google', googleNote: 'Takes only 30 seconds',
     reply: '💬 Rather tell us directly? Just reply to this email – we read every message.',
     bye: 'See you soon at Bailamos Waldcafé!', team: `Your Bailamos team · ${SIGNATURE}`,
     reason: 'You are receiving this email because you agreed to it when you made your reservation.', unsubscribe: 'Unsubscribe',
   } : {
     subject: 'Danke für Ihren Besuch im Bailamos! 🌮',
     intro: [`Hallo ${name},`, 'vielen Dank, dass Sie gestern bei uns waren! Wir hoffen, es hat Ihnen geschmeckt.', 'Ihre Meinung hilft uns sehr – als neues Restaurant und für andere Gäste:'],
-    google: 'Bewerten Sie uns auf Google (30 Sekunden):',
+    google: 'Bewerten Sie uns auf Google (30 Sekunden):', googleButton: '⭐ Auf Google bewerten', googleNote: 'Dauert nur 30 Sekunden',
     reply: '💬 Lieber direkt? Antworten Sie einfach auf diese E-Mail – wir lesen jede Nachricht.',
     bye: 'Bis bald im Bailamos Waldcafé!', team: `Ihr Bailamos-Team · ${SIGNATURE}`,
     reason: 'Sie erhalten diese E-Mail, weil Sie bei Ihrer Reservierung zugestimmt haben.', unsubscribe: 'Abmelden',
   };
+  // The plain-text version (for mail programs without HTML) needs the written-out link; the designed one has a button.
   const text = [...copy.intro, `⭐ ${copy.google}\n${REVIEW_URL}`, copy.reply, `${copy.bye}\n${copy.team}`, `${copy.reason} ${copy.unsubscribe}: ${unsubscribeUrl}`].join('\n\n');
   const p = (html: string) => `<p style="margin:0 0 14px">${html}</p>`;
   const html = layout([
     ...copy.intro.map(line => p(esc(line))),
-    p(`⭐ ${esc(copy.google)}<br><a href="${esc(REVIEW_URL)}" style="color:#a52520">${esc(REVIEW_URL)}</a>`),
+    button(copy.googleButton, REVIEW_URL),
+    `<p style="margin:0 0 20px;font-size:12px;color:#6b6f66">${esc(copy.googleNote)}</p>`,
     p(esc(copy.reply)),
     p(`${esc(copy.bye)}<br>${esc(copy.team)}`),
     `<p style="margin:24px 0 0;font-size:12px;color:#6b6f66">${esc(copy.reason)} <a href="${esc(unsubscribeUrl)}" style="color:#a52520">${esc(copy.unsubscribe)}</a></p>`,
