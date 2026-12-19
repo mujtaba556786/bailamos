@@ -18,7 +18,7 @@ export async function GET(request: Request) {
     const db = await database(request), params = new URL(request.url).searchParams, id = params.get('id');
     if (id) {
       if (id.length > 100) throw new BookingError(400,'INVALID_ID','Ungültige Reservierung.');
-      const reservation = await db.prepare('SELECT id,short_code,status,version,date,time,guest_count,table_id,customer_name,customer_phone,customer_email,occasion,dietary,notes,newsletter_opt_in,created_at,updated_at,change_reason FROM reservations WHERE id = ?').bind(id).first();
+      const reservation = await db.prepare('SELECT id,short_code,status,version,date,time,guest_count,table_id,customer_name,customer_phone,customer_email,occasion,dietary,notes,newsletter_opt_in,feedback_consent_at,created_at,updated_at,change_reason FROM reservations WHERE id = ?').bind(id).first();
       if (!reservation) throw new BookingError(404,'NOT_FOUND','Reservierung nicht gefunden.');
       const events = await db.prepare('SELECT previous_status,status,actor,reason,version,created_at FROM reservation_events WHERE reservation_id = ? ORDER BY version DESC').bind(id).all();
       const {config}=await getOperations(db),table=config.tables.find(item=>item.id===String(reservation.table_id));

@@ -16,6 +16,8 @@ import { GET as sendState, POST as send } from "../app/api/admin/newsletter/send
 import { GET as feedbackState, POST as feedbackSwitch } from "../app/api/admin/newsletter/feedback/route.ts";
 import { GET as unsubscribe, POST as unsubscribePost } from "../app/api/feedback/unsubscribe/route.ts";
 import { POST as newsletterUnsubscribe } from "../app/api/newsletter/unsubscribe/route.ts";
+import { GET as bookings } from "../app/api/admin/reservations/route.ts";
+import { POST as withdraw } from "../app/api/admin/reservations/feedback/route.ts";
 import { primeSessions, sessionHeaders } from "./helpers/admin-session.mjs";
 
 const ADMIN = "test-admin-key-0123456789", STAFF = "test-staff-key-0123456789";
@@ -182,7 +184,7 @@ test("a campaign that hits the sending limit resumes without doubles", async () 
 });
 
 // 2. Recipient choice
-test("'Gäste mit Besuch': subscribers or guests with the tick, visit in the range, nobody unsubscribed", async () => {
+test("'Gäste mit Besuch': only guests with the tick (a newsletter subscription is not enough), visit in the range, nobody unsubscribed", async () => {
   const db = await freshDb();
   await visit(db, "tick@example.com", { date: "2027-01-01" });
   await visit(db, "sub@example.com", { consent: false, status: "arrived" }); await subscriber(db, "sub@example.com", "subscribed", "b".repeat(48));
@@ -193,18 +195,19 @@ test("'Gäste mit Besuch': subscribers or guests with the tick, visit in the ran
   await visit(db, "outside@example.com", { date: "2026-12-31" });
   for (const status of ["pending", "cancelled", "declined", "no_show"]) await visit(db, `${status}@example.com`, { status });
   await subscriber(db, "novisit@example.com", "subscribed");
-  assert.deepEqual(await visitedRecipients(db, RANGE), ["both@example.com", "sub@example.com", "tick@example.com"]);
+  assert.deepEqual(await visitedRecipients(db, RANGE), ["both@example.com", "tick@example.com"]);
   const done = await campaign(db);
-  assert.deepEqual([done.intended, done.sent], [3, 3]);
+  assert.deepEqual([done.intended, done.sent], [2, 2]);
   const mail = (to) => globalThis.__mails.find((m) => m.to === to);
-  assert.match(linkIn(mail("tick@example.com")), /\/api\/feedback\/unsubscribe/);
-  assert.ok(mail("tick@example.com").html.includes("bei Ihrer Reservierung zugestimmt"));
-  assert.match(linkIn(mail("sub@example.com")), /\/api\/newsletter\/unsubscribe\?token=b{48}$/);
+  for (const to of ["tick@example.com", "both@example.com"]) {
+    assert.match(linkIn(mail(to)), /\/api\/feedback\/unsubscribe/);
+    assert.ok(mail(to).html.includes("bei Ihrer Reservierung zugestimmt"));
+  }
 });
 
 test("cancelled or unsubscribed after the start of a campaign: skipped and not marked as asked", async () => {
   const db = await freshDb();
-  const id = await visit(db, "late@example.com"); await visit(db, "left@example.com", { consent: false }); await subscriber(db, "left@example.com", "subscribed");
+  const id = await visit(db, "late@example.com"); await visit(db, "left@example.com"); await subscriber(db, "left@example.com", "subscribed");
   const started = await startCampaign(db, "S", "B", true, WINTER, RANGE);
   await db.prepare("UPDATE reservations SET status = 'no_show' WHERE id = ?").bind(id).run();
   await db.prepare("UPDATE newsletter_subscribers SET status = 'unsubscribed'").run();
@@ -249,6 +252,46 @@ test("someone who left the newsletter gets neither the daily email nor a campaig
   await newsletterUnsubscribe(new Request(`https://x/api/newsletter/unsubscribe?token=${"c".repeat(48)}`, { method: "POST" }));
   await run(db);
   assert.deepEqual([globalThis.__mails.length, await visitedRecipients(db, RANGE)], [0, []]);
+});
+
+test("a guest withdraws before the visit: the admin button stops the email for all their bookings and keeps a note", async () => {
+  const db = await freshDb(), path = "/api/admin/reservations/feedback";
+  const id = await visit(db, "late@example.com"), second = await visit(db, "late@example.com", { date: "2027-01-10" });
+  await visit(db, "other@example.com");
+  const started = await startCampaign(db, "S", "B", true, WINTER, { from: "2027-01-10", to: "2027-01-10" });
+  const post = (body, key) => withdraw(req("POST", path, body, key));
+  assert.equal((await post({ id }, "wrong")).status, 401);
+  const foreign = new Request(`http://test${path}`, { method: "POST", headers: { ...sessionHeaders(`http://test${path}`, ADMIN), origin: "https://evil.example", "content-type": "application/json" }, body: JSON.stringify({ id }) });
+  assert.equal((await withdraw(foreign)).status, 403);
+  for (const bad of [{}, { id: 1 }, { id: "" }, { id: "x".repeat(101) }]) assert.equal((await post(bad)).status, 400);
+  assert.equal((await post({ id: "' OR 1=1 --" })).status, 404);
+  const detail = async (which) => (await bookings(req("GET", `/api/admin/reservations?id=${which}`))).json();
+  assert.ok((await detail(id)).reservation.feedback_consent_at, "nothing changed so far");
+  assert.deepEqual(await (await post({ id })).json(), { withdrawn: 2 });
+  assert.deepEqual(await (await post({ id })).json(), { withdrawn: 0 }, "a second click changes nothing");
+  for (const which of [id, second]) {
+    const { reservation, events } = await detail(which);
+    assert.deepEqual([reservation.feedback_consent_at, reservation.status, reservation.version], [null, "confirmed", 0]);
+    assert.deepEqual(events.map((event) => [event.reason, event.actor]), [["Feedback-E-Mail abbestellt (Zustimmung vom 01.01.2027)", "owner"]]);
+  }
+  await run(db);
+  assert.equal((await continueCampaign(db, env, started.id, WINTER)).skipped, 1);
+  assert.deepEqual(recipients(), ["other@example.com"]);
+});
+
+test("clearing a booking without an address does not touch other bookings without an address", async () => {
+  const db = await freshDb(), id = await visit(db, ""), other = await visit(db, "");
+  await withdraw(req("POST", "/api/admin/reservations/feedback", { id }));
+  const left = await db.prepare("SELECT id FROM reservations WHERE feedback_consent_at IS NOT NULL").all();
+  assert.deepEqual(left.results.map((row) => row.id), [other]);
+});
+
+test("both privacy pages describe the feedback email and name Cloudflare as the mail sender", async () => {
+  const page = async (path) => (await readFile(new URL(`../${path}`, import.meta.url), "utf8")).replace(/\s+/g, " ");
+  const de = await page("app/datenschutz/page.tsx"), en = await page("app/en/datenschutz/page.tsx");
+  for (const part of ["Feedback-E-Mail nach Ihrem Besuch (freiwillig)", "Art. 6 Abs. 1 lit. a DSGVO und § 7 Abs. 2 Nr. 2 UWG", "Abmelde-Link in der E-Mail oder formlos", "Prüfsumme (Hash)", "An Cloudflare für den Website-Betrieb und den E-Mail-Versand"]) assert.ok(de.includes(part), part);
+  for (const part of ["Feedback email after your visit (optional)", "Art. 6(1)(a) GDPR and § 7(2) no. 2 UWG", "unsubscribe link in the email or by writing", "checksum (hash)", "To Cloudflare for website operation and sending email"]) assert.ok(en.includes(part), part);
+  assert.ok(!/E-Mail-Versand über IONOS|IONOS für den E-Mail-Versand/.test(de) && !/IONOS for sending email/.test(en));
 });
 
 // Text

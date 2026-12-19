@@ -232,20 +232,16 @@ export async function continueCampaign(db: D1Database, env: CampaignEnv, id: str
   for (const row of claimed.results) {
     if (limit) { await mark(row.email, 'retry', row.attempts, limit); continue; }
     processed += 1;
-    let reviewToken: string | null = null;
     if (visit) {
-      const allowed = await visitorStillAllowed(db, visit, row.email);
-      if (!allowed) { await mark(row.email, 'skipped', row.attempts, 'Abgemeldet oder storniert'); continue; }
-      reviewToken = await claimReviewRequest(db, row.email, id, now);
+      if (!(await visitorStillAllowed(db, visit, row.email))) { await mark(row.email, 'skipped', row.attempts, 'Abgemeldet oder storniert'); continue; }
+      const reviewToken = await claimReviewRequest(db, row.email, id, now);
       if (!reviewToken) { await mark(row.email, 'skipped', row.attempts, 'Bereits angefragt'); continue; }
-      if (!allowed.subscribed) {
-        await send(row, feedbackUnsubscribeUrl(reviewToken), FEEDBACK_REASON);
-        continue;
-      }
+      await send(row, feedbackUnsubscribeUrl(reviewToken), FEEDBACK_REASON);
+      continue;
     }
     const subscriber = await db.prepare('SELECT status, unsubscribe_token FROM newsletter_subscribers WHERE email = ?').bind(row.email).first<{ status: string; unsubscribe_token: string | null }>();
     // Unsubscribed since the send started: not mailed.
-    if (subscriber?.status !== 'subscribed') { if (visit) await releaseReviewRequest(db, row.email, id); await mark(row.email, 'skipped', row.attempts, 'Abgemeldet'); continue; }
+    if (subscriber?.status !== 'subscribed') { await mark(row.email, 'skipped', row.attempts, 'Abgemeldet'); continue; }
     let token = subscriber.unsubscribe_token;
     if (!token) {
       token = randomToken();
