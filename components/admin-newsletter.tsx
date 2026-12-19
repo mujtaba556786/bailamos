@@ -255,7 +255,7 @@ export function AdminNewsletter({ adminKey }: { adminKey: string }) {
               <label className="grid gap-1 font-semibold">bis<input type="date" value={visitTo} max={yesterday} disabled={mailBusy} onChange={e => setVisitTo(e.target.value)} className="min-h-11 rounded-xl border border-[#10261e]/15 bg-white px-4 text-base font-normal" /></label>
             </div>
             <p role="status" className="font-semibold">{visited.key === visitKey && visited.error ? visited.error : visitedCount === undefined ? "Empfänger werden gezählt …" : `${visitedCount} Empfänger`}</p>
-            <p className="leading-6 text-[#10261e]/65">Abonnenten und Gäste mit Feedback-Häkchen. Nur für Bitten um Feedback oder eine Bewertung, nicht für Werbung. Jede Person wird nur einmal angeschrieben.</p>
+            <p className="leading-6 text-[#10261e]/65">Nur Gäste, die bei der Reservierung das Feedback-Häkchen gesetzt haben. Nur für Bitten um Feedback oder eine Bewertung, nicht für Werbung. Jede Person wird nur einmal angeschrieben.</p>
           </div>}
         </fieldset>
         <div className="flex flex-wrap items-end gap-3">

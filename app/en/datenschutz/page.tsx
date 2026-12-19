@@ -49,7 +49,7 @@ export default async function PrivacyPolicy() {
           <p>We process your data based on:</p>
           <ul className="list-inside list-disc space-y-2">
             <li><strong>GDPR Art. 6 Para 1 b):</strong> Fulfillment of contracts (reservations)</li>
-            <li><strong>GDPR Art. 6 Para 1 a):</strong> Your consent (newsletter, marketing)</li>
+            <li><strong>GDPR Art. 6 Para 1 a):</strong> Your consent (newsletter, feedback email, marketing)</li>
             <li><strong>GDPR Art. 6 Para 1 f):</strong> Legitimate interests (website improvement, security)</li>
           </ul>
         </section>
@@ -58,9 +58,9 @@ export default async function PrivacyPolicy() {
           <h2 className="text-xl font-semibold">4. Data Sharing</h2>
           <p>Your data will not be shared with third parties, except:</p>
           <ul className="list-inside list-disc space-y-2">
-            <li>To hosting providers (Cloudflare) for website operation</li>
+            <li>To Cloudflare for website operation and sending email</li>
             <li>To Telegram, to notify staff of online reservation requests (see section 5)</li>
-            <li>To IONOS for sending email</li>
+            <li>To IONOS for our email mailbox (e.g. your replies)</li>
             <li>To Google (Google Tag Manager, Google Analytics, Google Ads) and Meta (Meta Pixel), only with your consent (see section 6)</li>
             <li>If legally required</li>
           </ul>
@@ -76,9 +76,24 @@ export default async function PrivacyPolicy() {
           </p>
           <p>
             <strong>Legal basis:</strong> Art. 6(1)(b) GDPR (steps prior to a contract, or performance of the contract).<br />
-            <strong>Recipients:</strong> Telegram for staff notifications; IONOS for sending email; Cloudflare for hosting.
-            Telegram may process data outside the EU.<br />
+            <strong>Recipients:</strong> Telegram for staff notifications; Cloudflare for hosting and sending email.
+            Telegram and Cloudflare may process data outside the EU.<br />
             <strong>Storage period:</strong> 3 months after the reservation date
+          </p>
+          <p>
+            <strong>Feedback email after your visit (optional):</strong> If you tick the box when booking, we may send you an email after
+            your visit asking for feedback or a Google review. Your reservation does not depend on this. We use your name, your email
+            address, the date and status of your reservation and the language of the booking page. We also store when you gave consent,
+            and the time and result of sending. The Google link in the email is optional; Google only processes your data once you open it.
+          </p>
+          <p>
+            <strong>Legal basis:</strong> your consent, Art. 6(1)(a) GDPR and § 7(2) no. 2 UWG (German Unfair Competition Act).<br />
+            <strong>Withdrawal:</strong> at any time with effect for the future, using the unsubscribe link in the email or by writing to
+            info@bailamos-waldcafe.de.<br />
+            <strong>Recipient:</strong> Cloudflare (hosting and sending email).<br />
+            <strong>Storage period:</strong> name and email address in the reservation: 3 months after the reservation date. So that you are
+            not contacted more than once and an unsubscribe stays in effect, we also keep a checksum (hash) of your email address, not the
+            address itself, until you ask us to delete it or we stop sending feedback emails.
           </p>
         </section>
 
@@ -133,6 +148,7 @@ export default async function PrivacyPolicy() {
           <h2 className="text-xl font-semibold">7. Storage Duration</h2>
           <p>
             Reservation data: 3 months after the reservation date. After that, name, phone number, email address and notes are deleted; only date, time and number of guests are kept, without any personal reference, for our statistics.<br />
+            Feedback email: see section 5<br />
             Contact inquiries: 6 months<br />
             Website analytics (Google Analytics): 14 months; cookies see section 6
           </p>

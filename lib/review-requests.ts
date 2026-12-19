@@ -33,30 +33,29 @@ async function alreadyAsked(db: D1Database, hashes: string[]) {
   return found;
 }
 
-type Visitor = { email: string; subscribed: number };
-// Guests with a visit in the range who ticked the feedback box or are confirmed subscribers; never anyone who unsubscribed.
+// Guests with a visit in the range who ticked the feedback box; never anyone who unsubscribed. A newsletter
+// subscription is not enough: it covers events and offers, not a request for feedback.
 async function visitors(db: D1Database, range: VisitRange, email?: string) {
-  const rows = await db.prepare(`SELECT r.customer_email AS email, MAX(CASE WHEN n.status = 'subscribed' THEN 1 ELSE 0 END) AS subscribed
+  const rows = await db.prepare(`SELECT DISTINCT r.customer_email AS email
     FROM reservations r LEFT JOIN newsletter_subscribers n ON n.email = r.customer_email
     WHERE r.date >= ? AND r.date <= ? AND r.status IN (${VISIT_STATUS_SQL}) AND r.customer_email <> ''
-      AND COALESCE(n.status, '') <> 'unsubscribed' AND (r.feedback_consent_at IS NOT NULL OR n.status = 'subscribed')
+      AND COALESCE(n.status, '') <> 'unsubscribed' AND r.feedback_consent_at IS NOT NULL
       ${email === undefined ? '' : 'AND r.customer_email = ?'}
-    GROUP BY r.customer_email ORDER BY r.customer_email`).bind(range.from, range.to, ...(email === undefined ? [] : [email])).all<Visitor>();
-  return rows.results;
+    ORDER BY r.customer_email`).bind(range.from, range.to, ...(email === undefined ? [] : [email])).all<{ email: string }>();
+  return rows.results.map(row => row.email);
 }
 
 // The addresses a "Gäste mit Besuch" campaign would reach right now.
 export async function visitedRecipients(db: D1Database, range: VisitRange) {
   const found = await visitors(db, range);
-  const hashes = await Promise.all(found.map(row => emailHash(row.email)));
+  const hashes = await Promise.all(found.map(emailHash));
   const asked = await alreadyAsked(db, hashes);
-  return found.filter((_, index) => !asked.has(hashes[index])).map(row => row.email);
+  return found.filter((_, index) => !asked.has(hashes[index]));
 }
 
-// Checked again just before each mail: null = unsubscribed, cancelled or otherwise no longer allowed.
+// Checked again just before each mail: false = consent withdrawn, unsubscribed, cancelled or otherwise no longer allowed.
 export async function visitorStillAllowed(db: D1Database, range: VisitRange, email: string) {
-  const [row] = await visitors(db, range, email);
-  return row ? { subscribed: row.subscribed === 1 } : null;
+  return (await visitors(db, range, email)).length > 0;
 }
 
 // Reserves the one review request a person ever gets, before the mail goes out. Only one caller can win.
@@ -86,6 +85,21 @@ export async function unsubscribeFeedback(db: D1Database, token: string, now = n
   if (!TOKEN_PATTERN.test(token)) return false;
   const result = await db.prepare('UPDATE review_requests SET unsubscribed_at = COALESCE(unsubscribed_at, ?) WHERE token_hash = ?').bind(now.toISOString(), await digest(token)).run();
   return result.meta.changes > 0;
+}
+
+// The guest told us they do not want the feedback email. Counts for all bookings with the same address, and each
+// one keeps a note with the date of the former consent in its history. Returns the number of bookings changed.
+export async function withdrawFeedbackConsent(db: D1Database, id: string, now = new Date()) {
+  const booking = await db.prepare('SELECT customer_email FROM reservations WHERE id = ?').bind(id).first<{ customer_email: string }>();
+  if (!booking) throw new BookingError(404, 'NOT_FOUND', 'Reservierung nicht gefunden.');
+  const same = "feedback_consent_at IS NOT NULL AND (id = ? OR (customer_email <> '' AND customer_email = ?))";
+  const [, result] = await db.batch([
+    db.prepare(`INSERT INTO reservation_events (id, reservation_id, previous_status, status, actor, reason, version, created_at)
+      SELECT id || ':feedback:' || ?, id, status, status, 'owner', 'Feedback-E-Mail abbestellt (Zustimmung vom ' || strftime('%d.%m.%Y', feedback_consent_at) || ')', version, ?
+      FROM reservations WHERE ${same}`).bind(crypto.randomUUID(), now.toISOString(), id, booking.customer_email),
+    db.prepare(`UPDATE reservations SET feedback_consent_at = NULL WHERE ${same}`).bind(id, booking.customer_email),
+  ]);
+  return result.meta.changes;
 }
 
 // Storage limit (admin "Kontaktdaten jetzt löschen"): recipient addresses of old "Gäste mit Besuch" campaigns.

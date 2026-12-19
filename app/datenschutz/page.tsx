@@ -51,7 +51,7 @@ export default async function Datenschutz() {
           </p>
           <ul className="list-inside list-disc space-y-2">
             <li><strong>DSGVO Art. 6 Abs. 1 b):</strong> Erfüllung von Verträgen (Reservierungen)</li>
-            <li><strong>DSGVO Art. 6 Abs. 1 a):</strong> Ihre Einwilligung (Newsletter, Marketing)</li>
+            <li><strong>DSGVO Art. 6 Abs. 1 a):</strong> Ihre Einwilligung (Newsletter, Feedback-E-Mail, Marketing)</li>
             <li><strong>DSGVO Art. 6 Abs. 1 f):</strong> Berechtigte Interessen (Website-Verbesserung, Sicherheit)</li>
           </ul>
         </section>
@@ -62,9 +62,9 @@ export default async function Datenschutz() {
             Ihre Daten werden nicht an Dritte weitergegeben, außer:
           </p>
           <ul className="list-inside list-disc space-y-2">
-            <li>An Hosting-Provider (Cloudflare) für Website-Betrieb</li>
+            <li>An Cloudflare für den Website-Betrieb und den E-Mail-Versand</li>
             <li>An Telegram, für die Benachrichtigung der Mitarbeitenden über Online-Reservierungsanfragen (siehe Abschnitt 5)</li>
-            <li>An IONOS für den E-Mail-Versand</li>
+            <li>An IONOS für unser E-Mail-Postfach (z. B. Ihre Antworten)</li>
             <li>An Google (Google Tag Manager, Google Analytics, Google Ads) und Meta (Meta Pixel), nur mit Ihrer Einwilligung (siehe Abschnitt 6)</li>
             <li>Wenn gesetzlich verpflichtet</li>
           </ul>
@@ -83,9 +83,26 @@ export default async function Datenschutz() {
           </p>
           <p>
             <strong>Rechtsgrundlage:</strong> Art. 6 Abs. 1 lit. b DSGVO (Durchführung vorvertraglicher Maßnahmen bzw. des Vertrags).<br />
-            <strong>Empfänger:</strong> Telegram für die Mitarbeiter-Benachrichtigung; E-Mail-Versand über IONOS; Hosting über Cloudflare.
-            Bei Telegram kann eine Verarbeitung außerhalb der EU stattfinden.<br />
+            <strong>Empfänger:</strong> Telegram für die Mitarbeiter-Benachrichtigung; Hosting und E-Mail-Versand über Cloudflare.
+            Bei Telegram und Cloudflare kann eine Verarbeitung außerhalb der EU stattfinden.<br />
             <strong>Speicherdauer:</strong> 3 Monate nach dem Reservierungsdatum
+          </p>
+          <p>
+            <strong>Feedback-E-Mail nach Ihrem Besuch (freiwillig):</strong> Wenn Sie bei der Reservierung das entsprechende Kästchen
+            ankreuzen, dürfen wir Ihnen nach Ihrem Besuch eine E-Mail mit der Bitte um Feedback oder eine Google-Bewertung senden.
+            Ihre Reservierung hängt nicht davon ab. Wir verwenden dafür Ihren Namen, Ihre E-Mail-Adresse, das Datum und den Status
+            Ihrer Reservierung und die Sprache der Buchungsseite. Außerdem speichern wir, wann Sie eingewilligt haben, sowie Zeitpunkt
+            und Ergebnis des Versands. Der Link zu Google in der E-Mail ist freiwillig; erst wenn Sie ihn öffnen, verarbeitet Google
+            Ihre Daten.
+          </p>
+          <p>
+            <strong>Rechtsgrundlage:</strong> Ihre Einwilligung, Art. 6 Abs. 1 lit. a DSGVO und § 7 Abs. 2 Nr. 2 UWG.<br />
+            <strong>Widerruf:</strong> jederzeit mit Wirkung für die Zukunft, über den Abmelde-Link in der E-Mail oder formlos an
+            info@bailamos-waldcafe.de.<br />
+            <strong>Empfänger:</strong> Cloudflare (Hosting und E-Mail-Versand).<br />
+            <strong>Speicherdauer:</strong> Name und E-Mail-Adresse in der Reservierung: 3 Monate nach dem Reservierungsdatum. Damit Sie
+            nicht mehrfach angeschrieben werden und eine Abmeldung wirksam bleibt, speichern wir darüber hinaus eine Prüfsumme (Hash)
+            Ihrer E-Mail-Adresse, nicht die Adresse selbst, bis Sie deren Löschung verlangen oder wir keine Feedback-E-Mails mehr versenden.
           </p>
         </section>
 
@@ -145,6 +162,7 @@ export default async function Datenschutz() {
           <h2 className="text-xl font-semibold">7. Speicherdauer</h2>
           <p>
             Reservierungsdaten: 3 Monate nach dem Reservierungsdatum. Danach werden Name, Telefonnummer, E-Mail-Adresse und Anmerkungen gelöscht; nur Datum, Uhrzeit und Personenzahl bleiben ohne Personenbezug für unsere Statistik erhalten.<br />
+            Feedback-E-Mail: siehe Abschnitt 5<br />
             Kontaktanfragen: 6 Monate<br />
             Website-Analyse (Google Analytics): 14 Monate; Cookies siehe Abschnitt 6
           </p>
