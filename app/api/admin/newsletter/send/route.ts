@@ -7,6 +7,7 @@ import {
   activeCampaign, cancelCampaign, cleanBody, cleanSubject, continueCampaign, countConfirmed, dryRunActive,
   previewCampaign, sendEventTest, startCampaign, type CampaignEnv,
 } from '../../../../../lib/newsletter-send.ts';
+import { parseVisitRange, visitedRecipients, type VisitRange } from '../../../../../lib/review-requests.ts';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const CAMPAIGN_ID = /^EV-[a-f0-9]{16}$/;
@@ -23,19 +24,29 @@ function campaignIdOf(body: Record<string, unknown> | null) {
   return id;
 }
 
+// Recipients: without `audience` all confirmed subscribers; 'visited' needs a date range.
+function visitOf(audience: unknown, from: unknown, to: unknown): VisitRange | null {
+  if (audience === undefined || audience === null || audience === 'all') return null;
+  if (audience !== 'visited') throw new BookingError(400, 'INVALID_AUDIENCE', 'Unbekannte Empfängergruppe.');
+  return parseVisitRange(from, to);
+}
+
 // GET: live recipient count, a campaign that is still sending or paused, and whether dry-run mode is on.
+// With ?audience=visited&from=…&to=… only the number of guests that choice would reach.
 export async function GET(request: Request) {
   return bookingResponse(async () => {
     await requireTab(request, 'newsletter');
-    const db = database();
+    const db = database(), query = new URL(request.url).searchParams;
+    const visit = visitOf(query.get('audience'), query.get('from'), query.get('to'));
+    if (visit) return { visited: (await visitedRecipients(db, visit)).length };
     return { confirmed: await countConfirmed(db), active: await activeCampaign(db), dryRun: dryRunActive(env as CampaignEnv) };
   });
 }
 
 // POST modes:
 //   test     { to, subject, body }            one test email (info@ or a confirmed subscriber)
-//   preview  { subject, body }                live count + recent duplicate, no side effects       (admin only)
-//   start    { subject, body, override? }     creates the campaign and its recipient snapshot      (admin only)
+//   preview  { subject, body, audience?, from?, to? }                live count + recent duplicate, no side effects       (admin only)
+//   start    { subject, body, override?, audience?, from?, to? }     creates the campaign and its recipient snapshot      (admin only)
 //   continue { campaignId }                   sends the next batch                                 (admin only)
 //   cancel   { campaignId }                   stops a running or paused campaign                   (admin only)
 export async function POST(request: Request) {
@@ -64,9 +75,10 @@ export async function POST(request: Request) {
       if (mode === 'cancel') return { ok: true, campaign: await cancelCampaign(db, campaignIdOf(b)) };
       const subject = cleanSubject(b?.subject), body = cleanBody(b?.body);
       if (!subject || !body) throw new BookingError(400, 'INVALID_REQUEST', 'Bitte Betreff und Text angeben.');
-      if (mode === 'preview') return { ok: true, ...(await previewCampaign(db, subject, body)) };
+      const visit = visitOf(b?.audience, b?.from, b?.to);
+      if (mode === 'preview') return { ok: true, ...(await previewCampaign(db, subject, body, new Date(), visit)) };
       await adminRateLimit(db, request, 'newsletter');
-      return { ok: true, campaign: await startCampaign(db, subject, body, b?.override === true) };
+      return { ok: true, campaign: await startCampaign(db, subject, body, b?.override === true, new Date(), visit) };
     }
     throw new BookingError(400, 'INVALID_MODE', 'Unbekannter Versandmodus.');
   });

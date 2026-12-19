@@ -28,6 +28,8 @@ export const reservations = sqliteTable("reservations", {
   newsletterOptIn: integer("newsletter_opt_in", { mode: "boolean" }).notNull().default(false),
   newsletterConsentAt: text("newsletter_consent_at"),
   newsletterSyncedAt: text("newsletter_synced_at"),
+  feedbackConsentAt: text("feedback_consent_at"),
+  locale: text("locale"),
   createdAt: text("created_at").notNull(),
   updatedAt: text("updated_at").notNull(),
 }, (table) => [

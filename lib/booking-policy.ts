@@ -163,6 +163,7 @@ export function parseBooking(body: unknown,config?:OperationsConfig) {
   const tableId = b.tableId === undefined ? "restaurant-choice" : field(b.tableId, "den Tisch", 60);
   if (tableId !== "restaurant-choice" && !bookableTablesFor(config).some((table) => table.id === tableId && seatsFit(table, guestCount, config))) throw new BookingError(422, "INVALID_TABLE", "Dieser Tisch passt nicht zur Gästezahl oder ist nicht buchbar.");
   if (b.marketingConsent !== undefined && typeof b.marketingConsent !== "boolean") throw new BookingError(400, "INVALID_CONSENT", "Bitte prüfen Sie die Newsletter-Auswahl.");
-  return { date: b.date, time: b.time, guestCount: b.guestCount, tableId, customer: { name, email, phone }, occasion: field(b.occasion, "den Anlass", 120, true), dietary: field(b.dietary, "die Ernährungsangabe", 120, true), notes: field(b.notes, "die Wünsche", 2000, true), marketingConsent: b.marketingConsent === true };
+  if (b.feedbackConsent !== undefined && typeof b.feedbackConsent !== "boolean") throw new BookingError(400, "INVALID_CONSENT", "Bitte prüfen Sie die Auswahl zur Feedback-E-Mail.");
+  return { date: b.date, time: b.time, guestCount: b.guestCount, tableId, customer: { name, email, phone }, occasion: field(b.occasion, "den Anlass", 120, true), dietary: field(b.dietary, "die Ernährungsangabe", 120, true), notes: field(b.notes, "die Wünsche", 2000, true), marketingConsent: b.marketingConsent === true, feedbackConsent: b.feedbackConsent === true, locale: b.locale === "en" ? "en" : "de" };
 }
 export type BookingInput = ReturnType<typeof parseBooking>;

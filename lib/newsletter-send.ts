@@ -2,6 +2,7 @@ import { sendMail, type MailEnv, type MailMessage } from './mail.ts';
 import { button, esc, heading, layout } from './reservation-mail.ts';
 import { digest } from './booking-service.ts';
 import { BookingError } from './booking-policy.ts';
+import { claimReviewRequest, feedbackUnsubscribeUrl, mayHaveBeenSent, releaseReviewRequest, visitedRecipients, visitorStillAllowed, type VisitRange } from './review-requests.ts';
 
 // Event emails to confirmed subscribers.
 //
@@ -12,6 +13,8 @@ import { BookingError } from './booking-policy.ts';
 //    (sent / retry / failed / skipped), so nobody is mailed twice and nobody is silently left out.
 // 3. If the mail provider says "limit reached" (SMTP 421/450/451/452, e.g. IONOS hourly cap), the batch
 //    stops at once and the campaign is paused; "Fortsetzen" later continues the same campaign.
+// Recipients: all confirmed subscribers, or "Gäste mit Besuch" (a date range). The second kind is a review request:
+// each person gets at most one ever (lib/review-requests.ts), whether from a campaign or from the daily email.
 // The same subject + text within DUPLICATE_WINDOW_MINUTES is refused unless the admin overrides it.
 const SITE_URL = 'https://bailamos-waldcafe.de';
 export const BATCH_SIZE = 10;
@@ -22,10 +25,10 @@ const STALE_CLAIM_MS = 5 * 60 * 1000;
 export type CampaignEnv = MailEnv & { NEWSLETTER_DRY_RUN?: string };
 export type CampaignStatus = 'sending' | 'paused' | 'done' | 'cancelled';
 export type CampaignSummary = {
-  id: string; subject: string; status: CampaignStatus; intended: number; sent: number; failed: number;
+  id: string; subject: string; audience: string; status: CampaignStatus; intended: number; sent: number; failed: number;
   remaining: number; skipped: number; lastError: string | null; createdAt: string; finishedAt: string | null;
 };
-type CampaignRow = { id: string; subject: string; body: string; status: CampaignStatus; intended: number; last_error: string | null; created_at: string; finished_at: string | null };
+type CampaignRow = { id: string; subject: string; body: string; audience: string; visit_from: string | null; visit_to: string | null; status: CampaignStatus; intended: number; last_error: string | null; created_at: string; finished_at: string | null };
 export type DuplicateInfo = { id: string; createdAt: string; sent: number };
 
 function randomToken() {
@@ -66,9 +69,11 @@ function errorText(error: unknown) {
   return (error instanceof Error ? error.message : 'Unbekannter Fehler').slice(0, 120);
 }
 
-function eventMessage(to: string, subject: string, body: string, unsubscribeUrl: string): MailMessage {
+const SUBSCRIBER_REASON = 'Sie erhalten diese E-Mail, weil Sie sich für Events und Angebote angemeldet haben.';
+const FEEDBACK_REASON = 'Sie erhalten diese E-Mail, weil Sie bei Ihrer Reservierung zugestimmt haben.';
+function eventMessage(to: string, subject: string, body: string, unsubscribeUrl: string, reason = SUBSCRIBER_REASON): MailMessage {
   const paragraphs = body.split(/\n{2,}/).map(part => `<p style="margin:0 0 14px">${esc(part.trim()).replace(/\n/g, '<br>')}</p>`).join('');
-  const html = layout(`${heading(subject)}${paragraphs}${button('Zur Website / Visit the website', SITE_URL)}<p style="margin:24px 0 0;font-size:12px;color:#6b6f66">Sie erhalten diese E-Mail, weil Sie sich für Events und Angebote angemeldet haben. <a href="${esc(unsubscribeUrl)}" style="color:#a52520">Abmelden / Unsubscribe</a></p>`);
+  const html = layout(`${heading(subject)}${paragraphs}${button('Zur Website / Visit the website', SITE_URL)}<p style="margin:24px 0 0;font-size:12px;color:#6b6f66">${esc(reason)} <a href="${esc(unsubscribeUrl)}" style="color:#a52520">Abmelden / Unsubscribe</a></p>`);
   const text = `${subject}\n\n${body}\n\n---\nAbmelden / Unsubscribe: ${unsubscribeUrl}`;
   return { to, subject, text, html };
 }
@@ -78,7 +83,7 @@ export function dryRunActive(env: CampaignEnv) {
   return env.NEWSLETTER_DRY_RUN === '1';
 }
 
-async function deliver(env: CampaignEnv, message: MailMessage) {
+export async function deliver(env: CampaignEnv, message: MailMessage) {
   if (dryRunActive(env)) {
     console.info(`[newsletter dry-run] would send "${message.subject}" to ${message.to.replace(/^(.).*@/, '$1***@')}`);
     return;
@@ -98,7 +103,7 @@ export async function countConfirmed(db: D1Database) {
 }
 
 async function getCampaign(db: D1Database, id: string) {
-  return db.prepare('SELECT id, subject, body, status, intended, last_error, created_at, finished_at FROM newsletter_campaigns WHERE id = ?').bind(id).first<CampaignRow>();
+  return db.prepare('SELECT id, subject, body, audience, visit_from, visit_to, status, intended, last_error, created_at, finished_at FROM newsletter_campaigns WHERE id = ?').bind(id).first<CampaignRow>();
 }
 
 // Counts the recipient rows, stores the totals on the campaign and closes it when nothing is left.
@@ -121,7 +126,7 @@ export async function summarize(db: D1Database, id: string, now = new Date()): P
   } else {
     await db.prepare('UPDATE newsletter_campaigns SET sent = ?, failed = ?, updated_at = ? WHERE id = ?').bind(sent, failed, stamp, id).run();
   }
-  return { id, subject: campaign.subject, status, intended: campaign.intended, sent, failed, remaining, skipped, lastError: campaign.last_error, createdAt: campaign.created_at, finishedAt };
+  return { id, subject: campaign.subject, audience: campaign.audience, status, intended: campaign.intended, sent, failed, remaining, skipped, lastError: campaign.last_error, createdAt: campaign.created_at, finishedAt };
 }
 
 // The campaign that is sending or paused, if any.
@@ -149,11 +154,11 @@ function berlinTime(value: string) {
 }
 
 // What the confirmation dialog shows: the live recipient count, a recent duplicate and a running campaign.
-export async function previewCampaign(db: D1Database, subject: string, body: string, now = new Date()) {
-  return { recipients: await countConfirmed(db), duplicate: await findDuplicate(db, subject, body, now), active: await activeCampaign(db) };
+export async function previewCampaign(db: D1Database, subject: string, body: string, now = new Date(), visit: VisitRange | null = null) {
+  return { recipients: visit ? (await visitedRecipients(db, visit)).length : await countConfirmed(db), duplicate: await findDuplicate(db, subject, body, now), active: await activeCampaign(db) };
 }
 
-export async function startCampaign(db: D1Database, subject: string, body: string, override = false, now = new Date()) {
+export async function startCampaign(db: D1Database, subject: string, body: string, override = false, now = new Date(), visit: VisitRange | null = null) {
   if (!subject || !body) throw new BookingError(400, 'INVALID_REQUEST', 'Bitte Betreff und Text angeben.');
   const running = await activeCampaign(db);
   if (running) throw new BookingError(409, 'CAMPAIGN_ACTIVE', 'Es läuft bereits eine Aussendung. Bitte zuerst fortsetzen oder abbrechen.', { campaign: running });
@@ -161,14 +166,18 @@ export async function startCampaign(db: D1Database, subject: string, body: strin
   if (duplicate && !override) {
     throw new BookingError(409, 'DUPLICATE_CAMPAIGN', `Diese E-Mail wurde am ${berlinTime(duplicate.createdAt)} bereits an ${duplicate.sent} Abonnenten gesendet.`, { duplicate });
   }
-  if (!(await countConfirmed(db))) throw new BookingError(400, 'NO_RECIPIENTS', 'Es gibt noch keine bestätigten Abonnenten.');
+  const visited = visit ? await visitedRecipients(db, visit) : null;
+  if (visited && !visited.length) throw new BookingError(400, 'NO_RECIPIENTS', 'In diesem Zeitraum gibt es keine passenden Gäste (oder alle wurden schon angefragt).');
+  if (!visited && !(await countConfirmed(db))) throw new BookingError(400, 'NO_RECIPIENTS', 'Es gibt noch keine bestätigten Abonnenten.');
   const id = newCampaignId(), stamp = now.toISOString();
   // One transaction: the campaign, its recipient snapshot and the planned count.
   try {
     await db.batch([
-      db.prepare(`INSERT INTO newsletter_campaigns (id, subject, body, fingerprint, status, active, intended, sent, failed, created_at, updated_at)
-        VALUES (?, ?, ?, ?, 'sending', 1, 0, 0, 0, ?, ?)`).bind(id, subject, body, await fingerprintOf(subject, body), stamp, stamp),
-      db.prepare(`INSERT INTO newsletter_sends (campaign_id, email, sent_at, subject, status, attempts)
+      db.prepare(`INSERT INTO newsletter_campaigns (id, subject, body, fingerprint, audience, visit_from, visit_to, status, active, intended, sent, failed, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, 'sending', 1, 0, 0, 0, ?, ?)`).bind(id, subject, body, await fingerprintOf(subject, body), visit ? 'visited' : 'all', visit?.from ?? null, visit?.to ?? null, stamp, stamp),
+      visited ? db.prepare(`INSERT INTO newsletter_sends (campaign_id, email, sent_at, subject, status, attempts)
+        SELECT ?, value, ?, ?, 'queued', 0 FROM json_each(?)`).bind(id, stamp, subject, JSON.stringify(visited))
+      : db.prepare(`INSERT INTO newsletter_sends (campaign_id, email, sent_at, subject, status, attempts)
         SELECT ?, email, ?, ?, 'queued', 0 FROM newsletter_subscribers WHERE status = 'subscribed'`).bind(id, stamp, subject),
       db.prepare('UPDATE newsletter_campaigns SET intended = (SELECT COUNT(*) FROM newsletter_sends WHERE campaign_id = ?) WHERE id = ?').bind(id, id),
     ]);
@@ -199,32 +208,50 @@ export async function continueCampaign(db: D1Database, env: CampaignEnv, id: str
   const mark = (email: string, status: string, attempts: number, error: string | null) =>
     db.prepare('UPDATE newsletter_sends SET status = ?, attempts = ?, error = ?, sent_at = ? WHERE campaign_id = ? AND email = ?')
       .bind(status, attempts, error, new Date().toISOString(), id, email).run();
+  const visit = campaign.audience === 'visited' && campaign.visit_from && campaign.visit_to ? { from: campaign.visit_from, to: campaign.visit_to } : null;
   let limit: string | null = null, processed = 0;
-  for (const row of claimed.results) {
-    if (limit) { await mark(row.email, 'retry', row.attempts, limit); continue; }
-    processed += 1;
-    const subscriber = await db.prepare('SELECT status, unsubscribe_token FROM newsletter_subscribers WHERE email = ?').bind(row.email).first<{ status: string; unsubscribe_token: string | null }>();
-    // Unsubscribed since the send started: not mailed.
-    if (subscriber?.status !== 'subscribed') { await mark(row.email, 'skipped', row.attempts, 'Abgemeldet'); continue; }
-    let token = subscriber.unsubscribe_token;
-    if (!token) {
-      token = randomToken();
-      await db.prepare('UPDATE newsletter_subscribers SET unsubscribe_token = ? WHERE email = ?').bind(token, row.email).run();
-    }
+  async function send(row: { email: string; attempts: number }, unsubscribeUrl: string, reason?: string) {
     try {
-      await deliver(env, eventMessage(row.email, campaign.subject, campaign.body, `${SITE_URL}/api/newsletter/unsubscribe?token=${token}`));
-      await mark(row.email, 'sent', row.attempts + 1, null);
+      await deliver(env, eventMessage(row.email, campaign!.subject, campaign!.body, unsubscribeUrl, reason));
     } catch (error) {
+      const attempts = row.attempts + 1, unclear = visit !== null && mayHaveBeenSent(error);
+      // A review request that was refused may be tried again; after a timeout it may have arrived, so it is not repeated.
+      if (visit && !unclear) await releaseReviewRequest(db, row.email, id);
       if (isProviderLimit(error)) {
         // Not this person's fault: no attempt is counted, and the rest of the batch waits.
         limit = errorText(error);
         await mark(row.email, 'retry', row.attempts, limit);
       } else {
-        const attempts = row.attempts + 1;
-        await mark(row.email, attempts >= MAX_ATTEMPTS ? 'failed' : 'retry', attempts, errorText(error));
+        await mark(row.email, unclear || attempts >= MAX_ATTEMPTS ? 'failed' : 'retry', attempts, errorText(error));
       }
       console.error(`Event email failed: ${errorText(error)}`);
+      return;
     }
+    await mark(row.email, 'sent', row.attempts + 1, null);
+  }
+  for (const row of claimed.results) {
+    if (limit) { await mark(row.email, 'retry', row.attempts, limit); continue; }
+    processed += 1;
+    let reviewToken: string | null = null;
+    if (visit) {
+      const allowed = await visitorStillAllowed(db, visit, row.email);
+      if (!allowed) { await mark(row.email, 'skipped', row.attempts, 'Abgemeldet oder storniert'); continue; }
+      reviewToken = await claimReviewRequest(db, row.email, id, now);
+      if (!reviewToken) { await mark(row.email, 'skipped', row.attempts, 'Bereits angefragt'); continue; }
+      if (!allowed.subscribed) {
+        await send(row, feedbackUnsubscribeUrl(reviewToken), FEEDBACK_REASON);
+        continue;
+      }
+    }
+    const subscriber = await db.prepare('SELECT status, unsubscribe_token FROM newsletter_subscribers WHERE email = ?').bind(row.email).first<{ status: string; unsubscribe_token: string | null }>();
+    // Unsubscribed since the send started: not mailed.
+    if (subscriber?.status !== 'subscribed') { if (visit) await releaseReviewRequest(db, row.email, id); await mark(row.email, 'skipped', row.attempts, 'Abgemeldet'); continue; }
+    let token = subscriber.unsubscribe_token;
+    if (!token) {
+      token = randomToken();
+      await db.prepare('UPDATE newsletter_subscribers SET unsubscribe_token = ? WHERE email = ?').bind(token, row.email).run();
+    }
+    await send(row, `${SITE_URL}/api/newsletter/unsubscribe?token=${token}`);
   }
   if (limit) {
     await db.prepare("UPDATE newsletter_campaigns SET status = 'paused', last_error = ?, updated_at = ? WHERE id = ?").bind(limit, new Date().toISOString(), id).run();

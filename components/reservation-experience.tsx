@@ -25,7 +25,7 @@ async function fetchSlots(date: string, guests: number): Promise<Result | null> 
   try { const response = await fetch(`/api/reservations?date=${date}&guests=${guests}`); return response.ok ? await response.json() as Result : null; } catch { return null; }
 }
 type Result = { ok?: boolean; error?: string; tables?: { id: string }[]; times?:string[]; maxGuests?:number; horizonDays?:number; guestLimit?:number; largeGroupNote?:{de:string;en:string}; reservation?: { id: string }; cancellationToken?: string; blocked?: boolean; blockedReason?: string; code?: string; blockedSlots?: string[]; blockedRanges?: Range[]; contact?: { phone?: string; email?: string } };
-const emptyDetails = { name: "", phone: "", email: "", occasion: "", occasionOther: "", dietary: "", notes: "" };
+const emptyDetails = { name: "", phone: "", email: "", occasion: "", occasionOther: "", dietary: "", notes: "", feedback: false };
 
 // children: the server-rendered info block (address, hours, how to book). Shown below the form, hidden after sending.
 export function ReservationExperience({locale,children,limits}:{locale:Locale;children?:React.ReactNode;limits:ReservationLimits}) {
@@ -113,7 +113,7 @@ export function ReservationExperience({locale,children,limits}:{locale:Locale;ch
     event.preventDefault();
     if (saving) return;
     setSaving(true); setError("");
-    const payload = JSON.stringify({ date, time: selectedTime, guestCount: guests, tableId: "restaurant-choice", customer: { name: details.name, phone: details.phone, email: details.email }, occasion: occasionForSubmit(details.occasion, details.occasionOther, date), dietary: details.dietary, notes: details.notes, marketingConsent: false, website: trap, attribution: currentAttribution(window) });
+    const payload = JSON.stringify({ date, time: selectedTime, guestCount: guests, tableId: "restaurant-choice", customer: { name: details.name, phone: details.phone, email: details.email }, occasion: occasionForSubmit(details.occasion, details.occasionOther, date), dietary: details.dietary, notes: details.notes, marketingConsent: false, feedbackConsent: details.feedback, locale, website: trap, attribution: currentAttribution(window) });
     let key = attempts.current.get(payload);
     if (!key) { key = crypto.randomUUID(); attempts.current.set(payload, key); }
     try {
@@ -185,6 +185,7 @@ export function ReservationExperience({locale,children,limits}:{locale:Locale;ch
               <label className="grid gap-2 text-base sm:col-span-2">{L("Allergien oder Wünsche","Allergies or requests")}<textarea rows={3} value={details.notes} onChange={e => setDetails({...details,notes:e.target.value})} className="rounded-xl border bg-white px-4 py-3" /></label>
             </div>
             <label className="mt-6 flex gap-3 text-base"><input required type="checkbox" className="mt-1 h-5 w-5" /><span>{L("Ich akzeptiere die ","I accept the ")}<a href={withLocale("/agb",locale)} className="underline underline-offset-4">{L("Reservierungsbedingungen","reservation terms")}</a>.</span></label>
+            <label className="mt-4 flex gap-3 text-base"><input type="checkbox" checked={details.feedback} onChange={e => setDetails({...details,feedback:e.target.checked})} className="mt-1 h-5 w-5 shrink-0" /><span>{L("Ja, ich möchte nach meinem Besuch eine kurze Feedback-E-Mail erhalten.","Yes, send me a short feedback email after my visit.")}</span></label>
             <p className="mt-3 text-sm leading-6 text-[#10261e]/60">{L("Wir verarbeiten Ihre Angaben, um Ihre Reservierung zu bearbeiten. Mehr dazu in unserer ","We process your details to handle your booking. See our ")}<a href={withLocale("/datenschutz",locale)} className="underline underline-offset-4">{L("Datenschutzerklärung","privacy policy")}</a>.</p>
             {error && <p role="alert" className="mt-5 rounded-xl bg-red-50 p-4 text-base text-red-700">{error}</p>}
           </div>

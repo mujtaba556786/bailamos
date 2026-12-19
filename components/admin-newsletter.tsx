@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AlertCircle, Download, Loader2, Search } from "lucide-react";
+import { AdminFeedback } from "./admin-feedback";
+import { addDays, berlinDate } from "../lib/booking-policy";
 
 type Subscriber = {
   email: string;
@@ -29,15 +31,15 @@ function csvCell(value: string) {
 }
 
 type Campaign = { id: string; subject: string | null; status: string; intended: number | null; sent: number; failed: number; created_at: string; finished_at: string | null; legacy: boolean };
-type CampaignSummary = { id: string; subject: string; status: "sending" | "paused" | "done" | "cancelled"; intended: number; sent: number; failed: number; remaining: number; skipped: number; lastError: string | null; processed?: number };
-type SendResult = { error?: string; code?: string; campaign?: CampaignSummary; recipients?: number; duplicate?: { id: string; createdAt: string; sent: number } | null; active?: CampaignSummary | null; confirmed?: number; dryRun?: boolean };
+type CampaignSummary = { id: string; subject: string; audience?: string; status: "sending" | "paused" | "done" | "cancelled"; intended: number; sent: number; failed: number; remaining: number; skipped: number; lastError: string | null; processed?: number };
+type SendResult = { error?: string; code?: string; campaign?: CampaignSummary; recipients?: number; duplicate?: { id: string; createdAt: string; sent: number } | null; active?: CampaignSummary | null; confirmed?: number; visited?: number; dryRun?: boolean };
 
 const campaignStatus: Record<string, string> = { sending: "Wird gesendet", paused: "Pausiert", done: "Fertig", cancelled: "Abgebrochen" };
 
 // The text shown after (or during) a send: always sent, failed and still open.
 export function campaignMessage(campaign: CampaignSummary) {
   const counts = `${campaign.sent} gesendet, ${campaign.failed} fehlgeschlagen`;
-  const skipped = campaign.skipped ? `, ${campaign.skipped} übersprungen (abgemeldet)` : "";
+  const skipped = campaign.skipped ? `, ${campaign.skipped} übersprungen (abgemeldet${campaign.audience === "visited" ? ", storniert oder bereits angefragt" : ""})` : "";
   if (campaign.status === "done") return `Fertig: ${counts}${skipped} (von ${campaign.intended}).`;
   if (campaign.status === "cancelled") return `Abgebrochen: ${counts}${skipped}, ${campaign.remaining} nicht gesendet.`;
   if (campaign.status === "paused") return `Pausiert – Versandlimit des E-Mail-Anbieters erreicht: ${counts}, ${campaign.remaining} offen. Bitte in ca. 60 Minuten „Fortsetzen“ klicken; niemand erhält die E-Mail doppelt.`;
@@ -117,6 +119,29 @@ export function AdminNewsletter({ adminKey }: { adminKey: string }) {
   // A ref, not only state: two quick clicks happen before React re-renders the disabled button.
   const busyRef = useRef(false);
 
+  // Recipients: all confirmed subscribers, or guests with a visit in a date range (a review request, once per person).
+  const yesterday = addDays(berlinDate(), -1);
+  const [audience, setAudience] = useState<"all" | "visited">("all");
+  const [visitFrom, setVisitFrom] = useState(() => addDays(berlinDate(), -7));
+  const [visitTo, setVisitTo] = useState(yesterday);
+  const [visited, setVisited] = useState<{ key: string; count?: number; error?: string }>({ key: "" });
+  const visitKey = `${visitFrom}|${visitTo}|${reloadTick}`;
+  const visitedCount = visited.key === visitKey ? visited.count : undefined;
+  const choice = audience === "visited" ? { audience, from: visitFrom, to: visitTo } : {};
+
+  useEffect(() => {
+    if (audience !== "visited") return;
+    let isCurrent = true;
+    fetch(`/api/admin/newsletter/send?${new URLSearchParams({ audience, from: visitFrom, to: visitTo })}`)
+      .then(async response => {
+        const result = await response.json() as SendResult;
+        if (!response.ok) throw new Error(result.error);
+        if (isCurrent) setVisited({ key: visitKey, count: result.visited ?? 0 });
+      })
+      .catch(cause => { if (isCurrent) setVisited({ key: visitKey, error: cause instanceof Error && cause.message ? cause.message : "Die Anzahl konnte nicht geladen werden." }); });
+    return () => { isCurrent = false };
+  }, [audience, visitFrom, visitTo, visitKey]);
+
   async function post(payload: Record<string, unknown>) {
     const response = await fetch("/api/admin/newsletter/send", {
       method: "POST",
@@ -162,17 +187,17 @@ export function AdminNewsletter({ adminKey }: { adminKey: string }) {
     return exclusive(async () => {
       setMailStatus("Empfänger werden gezählt …");
       // Live numbers from the server, not the count from when the page was loaded.
-      const preview = await post({ mode: "preview", subject, body });
+      const preview = await post({ mode: "preview", subject, body, ...choice });
       if (preview.active) { setActive(preview.active); setMailStatus("Es gibt noch eine offene Aussendung. Bitte zuerst fortsetzen oder abbrechen."); return; }
-      if (!preview.recipients) { setMailStatus("Es gibt noch keine bestätigten Abonnenten."); return; }
+      if (!preview.recipients) { setMailStatus(audience === "visited" ? "In diesem Zeitraum gibt es keine passenden Gäste (oder alle wurden schon angefragt)." : "Es gibt noch keine bestätigten Abonnenten."); return; }
       let override = false;
       if (preview.duplicate) {
         const when = germanDateTime(preview.duplicate.createdAt);
-        if (!window.confirm(`Achtung: Diese E-Mail wurde am ${when} bereits an ${preview.duplicate.sent} Abonnenten gesendet.\n\nTrotzdem erneut senden?`)) { setMailStatus("Nicht gesendet."); return; }
+        if (!window.confirm(`Achtung: Diese E-Mail wurde am ${when} bereits an ${preview.duplicate.sent} Empfänger gesendet.\n\nTrotzdem erneut senden?`)) { setMailStatus("Nicht gesendet."); return; }
         override = true;
       }
-      if (!window.confirm(`Diese E-Mail jetzt an ${preview.recipients} bestätigte Abonnenten senden?${dryRun ? "\n\n(Testmodus: es wird nichts wirklich versendet.)" : ""}`)) { setMailStatus("Nicht gesendet."); return; }
-      const { campaign } = await post({ mode: "start", subject, body, override });
+      if (!window.confirm(`Diese E-Mail jetzt an ${preview.recipients} ${audience === "visited" ? "Gäste mit Besuch" : "bestätigte Abonnenten"} senden?${dryRun ? "\n\n(Testmodus: es wird nichts wirklich versendet.)" : ""}`)) { setMailStatus("Nicht gesendet."); return; }
+      const { campaign } = await post({ mode: "start", subject, body, override, ...choice });
       if (!campaign) return;
       setActive(campaign);
       setMailStatus(campaignMessage(campaign));
@@ -207,7 +232,7 @@ export function AdminNewsletter({ adminKey }: { adminKey: string }) {
 
     <section className="mt-6 rounded-[2rem] bg-white p-5 shadow-sm sm:p-7">
       <h2 className="font-display text-2xl">Event-E-Mail senden</h2>
-      <p className="mt-1 text-sm text-[#10261e]/55">Die Nachricht geht nur an bestätigte Abonnenten. Jede E-Mail enthält einen Abmelde-Link. An alle senden können nur Administratoren.</p>
+      <p className="mt-1 text-sm text-[#10261e]/55">Die Nachricht geht nur an Personen, die zugestimmt haben. Jede E-Mail enthält einen Abmelde-Link. An alle senden können nur Administratoren.</p>
       {active && <div className="mt-5 rounded-2xl border border-[#c68a3b]/40 bg-[#fff8ec] p-4 text-sm">
         <p className="font-semibold">Offene Aussendung: „{active.subject}“ – {campaignStatus[active.status] || active.status}</p>
         <p className="mt-1 text-[#10261e]/70">{active.sent} gesendet, {active.failed} fehlgeschlagen, {active.remaining} offen (von {active.intended}).</p>
@@ -219,14 +244,30 @@ export function AdminNewsletter({ adminKey }: { adminKey: string }) {
       <div className="mt-5 grid gap-4">
         <label className="grid gap-1 text-sm font-semibold">Betreff<input value={subject} onChange={e => setSubject(e.target.value)} maxLength={150} placeholder="z. B. Mezcal-Abend am 18. November" className="min-h-11 rounded-xl border border-[#10261e]/15 px-4 text-base font-normal" /></label>
         <label className="grid gap-1 text-sm font-semibold">Text (Absätze mit einer Leerzeile trennen)<textarea value={body} onChange={e => setBody(e.target.value)} maxLength={10000} rows={8} className="rounded-xl border border-[#10261e]/15 px-4 py-3 text-base font-normal" /></label>
+        <fieldset className="grid gap-3 rounded-2xl bg-[#f4f0e8] p-4 text-sm">
+          <legend className="sr-only">Empfänger</legend>
+          <p className="font-semibold" aria-hidden="true">Empfänger</p>
+          <label className="flex min-h-11 items-center gap-3"><input type="radio" name="audience" checked={audience === "all"} disabled={mailBusy} onChange={() => setAudience("all")} className="h-5 w-5" />Alle bestätigten Abonnenten ({counts.subscribed})</label>
+          <label className="flex min-h-11 items-center gap-3"><input type="radio" name="audience" checked={audience === "visited"} disabled={mailBusy} onChange={() => setAudience("visited")} className="h-5 w-5" />Gäste mit Besuch</label>
+          {audience === "visited" && <div className="grid gap-3">
+            <div className="flex flex-wrap gap-3">
+              <label className="grid gap-1 font-semibold">Besuch von<input type="date" value={visitFrom} max={yesterday} disabled={mailBusy} onChange={e => setVisitFrom(e.target.value)} className="min-h-11 rounded-xl border border-[#10261e]/15 bg-white px-4 text-base font-normal" /></label>
+              <label className="grid gap-1 font-semibold">bis<input type="date" value={visitTo} max={yesterday} disabled={mailBusy} onChange={e => setVisitTo(e.target.value)} className="min-h-11 rounded-xl border border-[#10261e]/15 bg-white px-4 text-base font-normal" /></label>
+            </div>
+            <p role="status" className="font-semibold">{visited.key === visitKey && visited.error ? visited.error : visitedCount === undefined ? "Empfänger werden gezählt …" : `${visitedCount} Empfänger`}</p>
+            <p className="leading-6 text-[#10261e]/65">Abonnenten und Gäste mit Feedback-Häkchen. Nur für Bitten um Feedback oder eine Bewertung, nicht für Werbung. Jede Person wird nur einmal angeschrieben.</p>
+          </div>}
+        </fieldset>
         <div className="flex flex-wrap items-end gap-3">
           <label className="grid gap-1 text-sm font-semibold">Testmail an<input value={testTo} onChange={e => setTestTo(e.target.value)} type="email" className="min-h-11 rounded-xl border border-[#10261e]/15 px-4 text-base font-normal" /></label>
           <button onClick={sendTest} disabled={mailBusy || !subject.trim() || !body.trim()} className="min-h-11 rounded-full border border-[#10261e]/20 px-5 text-sm font-semibold hover:bg-[#fff8ec] disabled:opacity-40">Testmail senden</button>
-          <button onClick={sendToAll} disabled={mailBusy || Boolean(active) || !subject.trim() || !body.trim()} aria-busy={mailBusy} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[#a52520] px-5 text-sm font-semibold text-white hover:bg-[#bf3029] disabled:opacity-40">{mailBusy && <Loader2 className="animate-spin" size={16} />}{mailBusy ? "Wird gesendet …" : `An alle bestätigten senden (${counts.subscribed})`}</button>
+          <button onClick={sendToAll} disabled={mailBusy || Boolean(active) || !subject.trim() || !body.trim() || (audience === "visited" && !visitedCount)} aria-busy={mailBusy} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[#a52520] px-5 text-sm font-semibold text-white hover:bg-[#bf3029] disabled:opacity-40">{mailBusy && <Loader2 className="animate-spin" size={16} />}{mailBusy ? "Wird gesendet …" : audience === "visited" ? `An Gäste mit Besuch senden (${visitedCount ?? "…"})` : `An alle bestätigten senden (${counts.subscribed})`}</button>
         </div>
         {mailStatus && <p role="status" aria-live="polite" className="text-sm text-[#10261e]/70">{mailStatus}</p>}
       </div>
     </section>
+
+    <AdminFeedback />
 
     <section className="mt-6 overflow-hidden rounded-[2rem] bg-white shadow-sm">
       <div className="border-b border-[#10261e]/10 p-5"><h2 className="font-display text-2xl">Gesendete E-Mails</h2><p className="mt-1 text-sm text-[#10261e]/55">Jede Aussendung mit Datum, geplanten, gesendeten und fehlgeschlagenen E-Mails</p></div>

@@ -3,7 +3,7 @@ import { SmtpError, providerError, safeDetail, type SmtpStage } from './mail-err
 export { SmtpError, mailFailureReason } from './mail-error.ts';
 // EMAIL = Cloudflare Email Sending binding (preferred). The SMTP settings are the fallback when it is not bound.
 export type MailEnv = { EMAIL?: SendEmail; SMTP_HOST?: string; SMTP_PORT?: string; SMTP_USER?: string; SMTP_PASSWORD?: string };
-export type MailMessage = { to: string; subject: string; text: string; html?: string };
+export type MailMessage = { to: string; subject: string; text: string; html?: string; headers?: Record<string, string> };
 const TIMEOUT_MS = 15000;
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -28,6 +28,7 @@ export function buildMessage(from: { name: string; address: string }, message: M
     `Date: ${now.toUTCString()}`,
     `Message-ID: <${messageId}@${from.address.split('@')[1]}>`,
     'MIME-Version: 1.0',
+    ...Object.entries(message.headers ?? {}).map(([name, value]) => `${oneLine(name)}: ${oneLine(value)}`),
   ];
   const part = (type: string, content: string) => `Content-Type: ${type}; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n${base64(content).replace(/.{1,76}/g, line => `${line}\r\n`)}`;
   if (!message.html) return `${[...headers, 'Content-Type: text/plain; charset=UTF-8', 'Content-Transfer-Encoding: base64'].join('\r\n')}\r\n\r\n${base64(message.text).replace(/.{1,76}/g, line => `${line}\r\n`)}`;
@@ -86,7 +87,7 @@ const SENDER = { email: 'info@bailamos-waldcafe.de', name: 'Bailamos Waldcafé' 
 async function sendViaCloudflare(binding: SendEmail, message: MailMessage) {
   if (/[\r\n<>]/.test(message.to)) throw new Error('Invalid recipient');
   try {
-    await binding.send({ from: SENDER, to: message.to, replyTo: SENDER.email, subject: oneLine(message.subject), text: message.text, ...(message.html ? { html: message.html } : {}) });
+    await binding.send({ from: SENDER, to: message.to, replyTo: SENDER.email, subject: oneLine(message.subject), text: message.text, ...(message.html ? { html: message.html } : {}), ...(message.headers ? { headers: message.headers } : {}) });
   } catch (error) {
     throw providerError(error);
   }
