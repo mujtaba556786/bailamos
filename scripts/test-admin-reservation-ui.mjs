@@ -60,3 +60,13 @@ test("occasion and dietary codes become German words", () => {
   assert.equal(dietaryLabel("vegan"), "Vegan");
   assert.equal(dietaryLabel(undefined), "");
 });
+
+test("'Angekommen' and 'Nicht erschienen' are offered only from the day of the booking", async () => {
+  const { availableSteps } = await import("../lib/admin-reservation-ui.ts");
+  const confirmed = ["arrived", "cancelled", "no_show"], arrived = ["seated", "cancelled", "no_show"], pending = ["confirmed", "declined", "cancelled"];
+  assert.deepEqual(availableSteps(confirmed, "2026-12-20", "2026-12-19"), ["cancelled"]);
+  assert.deepEqual(availableSteps(arrived, "2027-01-01", "2026-12-31"), ["cancelled"]);
+  assert.deepEqual(availableSteps(confirmed, "2026-12-19", "2026-12-19"), confirmed, "same day");
+  assert.deepEqual(availableSteps(arrived, "2026-12-18", "2026-12-19"), arrived, "past day");
+  assert.deepEqual(availableSteps(pending, "2026-12-20", "2026-12-19"), pending, "open requests keep all steps");
+});
