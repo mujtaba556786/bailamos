@@ -19,6 +19,11 @@ export function displayPhone(phone: string) {
   return match ? `+49 ${match[1]} ${match[2]}` : phone;
 }
 
+// "+49 3381 2181443" → "03381 2181443": the way a German guest dials it.
+export function nationalPhone(phone: string) {
+  return displayPhone(phone).replace(/^\+49\s*/, "0");
+}
+
 // Inviting line for the homepage celebrations section. The threshold follows the online booking limit:
 // groups above it cannot book online, so they are asked to get in touch directly.
 export function celebrationInvite(restaurant: Restaurant, locale: Locale) {
@@ -71,6 +76,10 @@ export function homeFaq(restaurant: Restaurant, locale: Locale, today: string = 
         ]),
         faqItem("Can I book for a larger group?", [`Yes — for groups of more than ${groupSize}, contact us directly so we can prepare the right table: `, mail, " or ", phone, "."]),
         faqItem("What are your opening hours?", [hours]),
+        faqItem("Is there parking?", ["Yes, there is free parking for our guests right next to the restaurant."]),
+        faqItem("Is the restaurant wheelchair accessible?", ["Yes, Bailamos Waldcafé is wheelchair accessible."]),
+        faqItem("Can I celebrate a birthday or company party with you?", [`Yes. Groups of up to ${groupSize} people can book online; larger groups can reach us by email at `, mail, " or by phone on ", phone, "."]),
+        faqItem("Do you have vegetarian dishes?", ["Yes, for example vegetarian quesadillas, enchiladas, burritos and tacos."]),
       ]
     : [
         faqItem("Wie kann ich einen Tisch reservieren?", ["Online in weniger als einer Minute: Datum, Uhrzeit und Personenzahl wählen, dann Ihre Kontaktdaten angeben. Wir bestätigen Ihre Anfrage."], [
@@ -79,6 +88,10 @@ export function homeFaq(restaurant: Restaurant, locale: Locale, today: string = 
         ]),
         faqItem("Kann ich für eine größere Gruppe reservieren?", [`Ja – für Gruppen über ${groupSize} Personen kontaktieren Sie uns bitte direkt, damit wir den passenden Tisch vorbereiten können: `, mail, " oder ", phone, "."]),
         faqItem("Wann haben Sie geöffnet?", [hours]),
+        faqItem("Gibt es Parkplätze?", ["Ja, direkt am Haus gibt es kostenlose Parkplätze für unsere Gäste."]),
+        faqItem("Ist das Restaurant rollstuhlgerecht?", ["Ja, das Bailamos Waldcafé ist rollstuhlgerecht."]),
+        faqItem("Kann ich bei euch Geburtstag oder eine Firmenfeier feiern?", [`Ja. Gruppen bis ${groupSize} Personen reservieren online, größere Gruppen per E-Mail an `, mail, " oder unter ", { ...phone, label: nationalPhone(restaurant.contact.phone) }, "."]),
+        faqItem("Gibt es vegetarische Gerichte?", ["Ja, zum Beispiel Quesadillas, Enchiladas, Burritos und Tacos vegetarisch."]),
       ];
 }
 

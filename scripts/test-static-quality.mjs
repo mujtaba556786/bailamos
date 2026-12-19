@@ -16,7 +16,7 @@ test("footer text is not too faint on the dark background", () => {
 
 test("search data carries the owner-confirmed price range and legal name", () => {
   const seo = readFileSync("lib/seo.ts", "utf8");
-  assert.match(seo, /RESTAURANT_PRICE_RANGE = "€"/);
+  assert.match(seo, /RESTAURANT_PRICE_RANGE = "€€"/);
   assert.match(seo, /priceRange: RESTAURANT_PRICE_RANGE/);
   assert.equal(JSON.parse(readFileSync("data/restaurant.json", "utf8")).legalName, "Shief Ullah");
 });

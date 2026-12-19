@@ -13,7 +13,7 @@ export const RESTAURANT_GEO = { latitude: 52.4283563, longitude: 12.496978 } as 
 export const RESTAURANT_MAP_URL = "https://www.google.com/maps/place/Bailamos+waldcafe,+Anton-Saefkow-Allee+2A,+14772+Brandenburg+an+der+Havel/data=!4m2!3m1!1s0x47a8c7c09f4c78a7:0x872b91c99ffea206";
 // Payment as stated in the terms (AGB): cash and card payment at the restaurant.
 export const RESTAURANT_PAYMENT = ["Cash", "EC card", "Credit card"];
-export const RESTAURANT_PRICE_RANGE = "€";
+export const RESTAURANT_PRICE_RANGE = "€€";
 export const restaurantId = () => `${getSiteUrl("/").toString()}#restaurant`;
 export const menuId = (locale: Locale = "de") => `${getSiteUrl(locale === "en" ? "/en/menu" : "/menu").toString()}#menu`;
 export const dishId = (id: string) => `${getSiteUrl(`/menu/${id}`).toString()}#dish`;
