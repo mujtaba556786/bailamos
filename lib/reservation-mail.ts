@@ -1,6 +1,7 @@
 import { sendMail, type MailEnv, type MailMessage } from './mail.ts';
 import { mailFailureReason } from './mail-error.ts';
-export type ReservationMailDetails = { id: string; reference?: string; name: string; email: string; phone?: string; date: string; time: string; guests: number; cancelUrl?: string; reason?: string; restaurantEmail?: string };
+// before: the values before a change. table: the new table name, '' for no fixed table; only set when the table changed.
+export type ReservationMailDetails = { before?: { date: string; time: string; guests: number }; table?: string; id: string; reference?: string; name: string; email: string; phone?: string; date: string; time: string; guests: number; cancelUrl?: string; reason?: string; restaurantEmail?: string };
 // Landline (business card). WhatsApp stays on +49 179 6881793 (operations config: contact.whatsapp).
 export const RESTAURANT_PHONE = '+49 3381 2181443';
 const COLORS = { night: '#0b1712', deep: '#10261e', cream: '#fff8ec', ink: '#171712', gold: '#c68a3b', goldLight: '#d6a45f', red: '#a52520', sand: '#f5e8d3', muted: '#6b6f66' };
@@ -173,6 +174,35 @@ export function guestCancelledMessage(r: ReservationMailDetails): MailMessage {
     { greeting: `Hello ${r.name},`, paragraphs: ['We confirm that your reservation at Bailamos Waldcafé has been cancelled.'], rows: rowsFor.en,
       after: [`We are sorry it didn't work out this time and would be glad to welcome you on another day. If you have any questions, contact us at ${RESTAURANT_PHONE} or ${email}.`], closing: ['Kind regards', 'Your Bailamos Waldcafé team'] });
 }
+// The restaurant moved the booking (admin "Datum/Uhrzeit ändern", only when the checkbox is ticked). German only.
+// An open request stays a request: the mail must not read like a confirmation.
+export function rescheduledMessage(r: ReservationMailDetails, open = false): MailMessage {
+  const reference = r.reference || r.id, subject = open ? 'Ihre Reservierungsanfrage' : 'Ihre Reservierung', old = r.before;
+  const changed: string[] = [];
+  // New value, and the old one behind it where it changed: "13:00 Uhr (bisher 16:00 Uhr)".
+  const row = (label: string, value: string, before?: string) => {
+    if (before === undefined || before === value) return [label, value];
+    changed.push(label);
+    return [label, `${value} (bisher ${before})`];
+  };
+  const rows = [
+    row('Datum', germanDate(r.date), old && germanDate(old.date)),
+    row('Uhrzeit', `${r.time} Uhr`, old && `${old.time} Uhr`),
+    row('Personen', String(r.guests), old && String(old.guests)),
+    ...(r.table === undefined ? [] : [['Tisch', r.table || 'Wir wählen vor Ort einen passenden Tisch für Sie aus.']]),
+    ['Buchungsnummer', reference],
+  ];
+  if (r.table !== undefined) changed.push('Tisch');
+  const changedText = changed.length > 1 ? `${changed.slice(0, -1).join(', ')} und ${changed.at(-1)}` : changed[0];
+  const de: Language = {
+    greeting: `Guten Tag ${r.name},`,
+    paragraphs: [`wir haben ${open ? 'Ihre Reservierungsanfrage' : 'Ihre Reservierung'} im Bailamos Waldcafé geändert.`, `${changedText ? `Geändert: ${changedText}. ` : ''}Das sind die neuen Angaben:`],
+    rows,
+    after: [...(open ? ['Die Anfrage ist noch nicht verbindlich. Wir bestätigen Ihre Reservierung separat per E-Mail.'] : []), 'Telefonisch erreichen Sie uns unter 03381 2181443.'],
+    closing: ['Herzliche Grüße', 'Ihr Team vom Bailamos Waldcafé'],
+  };
+  return { to: r.email, subject: `${subject} im Bailamos Waldcafé wurde geändert – ${reference}`, text: [languageText(de), '', `Bailamos Waldcafé · ${ADDRESS}`].join('\n'), html: layout(languageHtml(de)) };
+}
 // Short internal notice to the restaurant when a guest cancels online.
 export function guestCancelNoticeMessage(r: ReservationMailDetails): MailMessage {
   const text = `Gast hat storniert: ${germanDate(r.date)} ${r.time}, ${r.guests} Gäste, ${r.reference || r.id}`;
@@ -195,14 +225,14 @@ export function ownerRequestMessage(r: ReservationMailDetails): MailMessage {
   const text = [`Neue Reservierungsanfrage`, '', summary, r.name, contact, '', `Im Admin öffnen: ${adminUrl}`].join('\n');
   return { to: CONTACT, subject: `Neue Anfrage: ${summary} · ${r.name}`, text, html };
 }
-export type ReservationMailKind = 'request' | 'confirmed' | 'owner' | 'declined' | 'restaurant-cancelled' | 'guest-cancelled' | 'guest-cancel-notice';
+export type ReservationMailKind = 'request' | 'confirmed' | 'owner' | 'declined' | 'restaurant-cancelled' | 'guest-cancelled' | 'guest-cancel-notice' | 'rescheduled' | 'rescheduled-request';
 export type MailResult = { sent: boolean; reason?: string };
 export async function sendReservationMail(env: MailEnv, kind: ReservationMailKind, r: ReservationMailDetails) {
   return (await sendReservationMailResult(env, kind, r)).sent;
 }
 // Like sendReservationMail, but also says why a mail failed (short, no addresses or secrets) for the admin history.
 export async function sendReservationMailResult(env: MailEnv, kind: ReservationMailKind, r: ReservationMailDetails): Promise<MailResult> {
-  const message = kind === 'request' ? requestMessage(r) : kind === 'confirmed' ? confirmedMessage(r) : kind === 'owner' ? ownerRequestMessage(r) : kind === 'declined' ? restaurantDecisionMessage(r, 'declined') : kind === 'restaurant-cancelled' ? restaurantDecisionMessage(r, 'cancelled') : kind === 'guest-cancel-notice' ? guestCancelNoticeMessage(r) : guestCancelledMessage(r);
+  const message = kind === 'request' ? requestMessage(r) : kind === 'confirmed' ? confirmedMessage(r) : kind === 'owner' ? ownerRequestMessage(r) : kind === 'declined' ? restaurantDecisionMessage(r, 'declined') : kind === 'restaurant-cancelled' ? restaurantDecisionMessage(r, 'cancelled') : kind === 'guest-cancel-notice' ? guestCancelNoticeMessage(r) : kind === 'rescheduled' || kind === 'rescheduled-request' ? rescheduledMessage(r, kind === 'rescheduled-request') : guestCancelledMessage(r);
   try {
     await sendMail(env, message);
     return { sent: true };

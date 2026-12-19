@@ -68,16 +68,23 @@ import { OPENING_DATE } from "./opening-state.ts";
 import { FIRST_ONLINE_BOOKING_MINUTE, LAST_ONLINE_BOOKING_MINUTE } from "./online-booking-start.ts";
 const FIRST_BOOKABLE_MINUTE_ON_OPENING_DAY = 17 * 60; // TODO: make this an admin setting
 const weekdays = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"] as const;
-export function serviceWindow(date: string,config?:OperationsConfig): [number, number] | null {
+// Opening hours of a day in minutes, e.g. [720, 1320]; a closing time after midnight is above 1440.
+export function openingWindow(date: string,config?:OperationsConfig): [number, number] | null {
   const day = weekdays[new Date(`${date}T12:00:00Z`).getUTCDay()];
   const hours = policy(config).restaurant.openingHours[day];
   if (hours === "closed") return null;
   const [open, close] = hours.split("-").map(minuteOfDay);
+  return [open, close <= open ? close + 1440 : close];
+}
+export function serviceWindow(date: string,config?:OperationsConfig): [number, number] | null {
+  const opening = openingWindow(date,config);
+  if (!opening) return null;
+  const [open, close] = opening;
   // Opening day: bookings start at 17:00 (the opening event starts then too). Other days: online bookings start at 12:30 at the earliest.
   const floor = date === OPENING_DATE ? FIRST_BOOKABLE_MINUTE_ON_OPENING_DAY : FIRST_ONLINE_BOOKING_MINUTE;
   // Only raise the start when the floor falls inside the day's hours (late-opening days keep their own start).
-  const first = open < floor && floor < (close <= open ? close + 1440 : close) ? floor : open;
-  return [first, close <= open ? close + 1440 : close];
+  const first = open < floor && floor < close ? floor : open;
+  return [first, close];
 }
 
 // Latest start: the table time fits before closing, or 21:00 on days open until at least 22:00.
