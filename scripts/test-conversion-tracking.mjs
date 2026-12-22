@@ -93,7 +93,7 @@ test("CSP: exactly the requested Google Ads / Meta hosts were added, nothing bro
   const block = source.slice(source.indexOf("'Content-Security-Policy':["), source.indexOf("].join('; ')"));
   const directives = Object.fromEntries([...block.matchAll(/"([a-z-]+) ([^"]*)"/g)].map(([, name, value]) => [name, value.split(" ")]));
   assert.deepEqual(directives["script-src"], ["'self'", "'unsafe-inline'", "https://www.googletagmanager.com", "https://connect.facebook.net", "https://www.googleadservices.com", "https://googleads.g.doubleclick.net"]);
-  assert.deepEqual(directives["connect-src"], ["'self'", "https://www.google-analytics.com", "https://analytics.google.com", "https://*.google-analytics.com", "https://www.googletagmanager.com", "https://*.googletagmanager.com",
+  assert.deepEqual(directives["connect-src"], ["'self'", "https://www.google-analytics.com", "https://analytics.google.com", "https://*.analytics.google.com", "https://*.google-analytics.com", "https://www.googletagmanager.com", "https://*.googletagmanager.com",
     "https://www.facebook.com", "https://connect.facebook.net", "https://www.google.com", "https://google.com", "https://www.google.de", "https://googleads.g.doubleclick.net", "https://www.googleadservices.com", "https://*.doubleclick.net", "https://pagead2.googlesyndication.com"]);
   assert.deepEqual(directives["frame-src"], ["https://www.googletagmanager.com", "https://td.doubleclick.net"]);
   assert.deepEqual(directives["default-src"], ["'self'"]);
